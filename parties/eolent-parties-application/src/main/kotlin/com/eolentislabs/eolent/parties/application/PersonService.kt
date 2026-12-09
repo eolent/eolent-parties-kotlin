@@ -41,9 +41,10 @@ public class PersonService(
             val person = Person(ids.next(), clock.instant())
             draft.applyTo(person)
             refuseEmail(person)
-            checkNamesakes(person, request.confirmDistinct)
+            // Added before the namesake check: a confirmed pair points at this person, so the row must exist when the pair is written.
             person.version = newVersion()
             store.add(person)
+            checkNamesakes(person, request.confirmDistinct)
             outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
             audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person), PartiesAudit.PERSON_SENSITIVE)
             person
