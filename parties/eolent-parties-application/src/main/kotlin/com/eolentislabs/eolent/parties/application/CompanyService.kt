@@ -221,7 +221,11 @@ public class CompanyService(
     private fun load(
         id: UUID,
         precondition: (Company) -> Unit,
-    ): Company = getRequired(id).also(precondition)
+    ): Company =
+        getRequired(id).also(precondition).also {
+            // An erased company is a placeholder: nothing is written back onto it.
+            if (it.isErased) Refusals.refuse("Parties.Company.Erased", "status")
+        }
 
     // PRD C4: the person exists and is not erased, and no other company is linked to them.
     private fun checkPersonLink(

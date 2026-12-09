@@ -301,8 +301,13 @@ internal class JpaPersonStore(
         val clauses =
             words.mapIndexed { i, word ->
                 parameters += "w$i" to contains(word)
-                parameters += "e$i" to contains(email.orEmpty())
-                "(r.nameKey like :w$i escape '!' or (r.email is not null and r.email like :e$i escape '!'))"
+                val byName = "r.nameKey like :w$i escape '!'"
+                if (email == null) {
+                    byName
+                } else {
+                    parameters += "e$i" to contains(email)
+                    "($byName or (r.email is not null and r.email like :e$i escape '!'))"
+                }
             }
         val active = if (includeDeactivated) "" else " and r.status = '$STATUS_ACTIVE'"
         val jpql = "select r from PersonRow r where r.erasedAt is null$active and ${clauses.joinToString(

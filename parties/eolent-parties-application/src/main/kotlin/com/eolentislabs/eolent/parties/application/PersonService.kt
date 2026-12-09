@@ -59,6 +59,8 @@ public class PersonService(
     ): Person =
         PartiesTransactions.run(unit) { outbox ->
             val person = getRequired(id).also(precondition)
+            // An erased person is a placeholder: nothing is written back onto it.
+            if (person.isErased) Refusals.refuse("Parties.Person.Erased", "status")
             val patch = MergePatch.read(body, PersonDraft.PATCH_NAMES, PersonDraft.PATCH_BOOLEANS)
             patch.throwIfInvalid()
             val draft = PersonDraft.from(person, patch)
