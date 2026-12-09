@@ -3,7 +3,6 @@ package com.eolentislabs.eolent.parties.application
 import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.parties.domain.Membership
 import java.time.LocalDate
-import java.time.format.DateTimeParseException
 import java.util.UUID
 
 /** What a client sends to link a person to a company (PRD M1). */
@@ -111,10 +110,3 @@ public data class CreateRelationshipName(
         val CODE_PATTERN = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
     }
 }
-
-internal fun parseDay(text: String): LocalDate? =
-    try {
-        LocalDate.parse(text)
-    } catch (_: DateTimeParseException) {
-        null
-    }
