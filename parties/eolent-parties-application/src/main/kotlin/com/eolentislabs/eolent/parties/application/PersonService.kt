@@ -1,0 +1,204 @@
+package com.eolentislabs.eolent.parties.application
+
+import com.eolentislabs.eolent.kernel.audit.AuditKind
+import com.eolentislabs.eolent.kernel.audit.AuditTrail
+import com.eolentislabs.eolent.kernel.errors.PlatformErrors
+import com.eolentislabs.eolent.kernel.errors.PlatformException
+import com.eolentislabs.eolent.kernel.errors.ValidationException
+import com.eolentislabs.eolent.kernel.ids.IdGenerator
+import com.eolentislabs.eolent.kernel.outbox.Outbox
+import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
+import com.eolentislabs.eolent.parties.contracts.PersonInfo
+import com.eolentislabs.eolent.parties.contracts.PersonLookup
+import com.eolentislabs.eolent.parties.domain.PartyStatuses
+import com.eolentislabs.eolent.parties.domain.PartyText
+import com.eolentislabs.eolent.parties.domain.Person
+import com.eolentislabs.eolent.parties.domain.PersonDistinctPair
+import java.time.Clock
+import java.util.UUID
+
+/** The data of the person events (`parties.person.*`). */
+public data class PersonEventData(
+    val personId: UUID,
+)
+
+/** The use cases of people (PRD P1 to P3, D1), and the person lookup other modules use. */
+public class PersonService(
+    private val store: PersonStore,
+    private val unit: UnitOfWork,
+    private val ids: IdGenerator,
+    private val clock: Clock,
+    private val confirmer: DistinctConfirmer,
+    audit: AuditTrail? = null,
+) : PersonLookup {
+    private val audit = PartiesAudit(audit)
+
+    /** Creates a person; refuses a duplicate e-mail, and a namesake unless the caller may confirm and did. */
+    public fun create(request: CreatePerson): Person =
+        PartiesTransactions.run(unit) { outbox ->
+            val draft = PersonDraft.from(request)
+            draft.validate()
+            val person = Person(ids.next(), clock.instant())
+            draft.applyTo(person)
+            refuseEmail(person)
+            checkNamesakes(person, request.confirmDistinct)
+            person.version = newVersion()
+            store.add(person)
+            outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
+            audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person), PartiesAudit.PERSON_SENSITIVE)
+            person
+        }
+
+    public fun getRequired(id: UUID): Person = store.find(id) ?: notFound()
+
+    public fun update(
+        id: UUID,
+        body: Any?,
+        precondition: (Person) -> Unit,
+    ): Person =
+        PartiesTransactions.run(unit) { outbox ->
+            val person = getRequired(id).also(precondition)
+            val patch = MergePatch.read(body, PersonDraft.PATCH_NAMES, PersonDraft.PATCH_BOOLEANS)
+            patch.throwIfInvalid()
+            val draft = PersonDraft.from(person, patch)
+            draft.validate()
+            // The checks run on a copy, so a refused change leaves the loaded person as it was.
+            val candidate = Person(person.id, person.createdAt)
+            draft.applyTo(candidate)
+            if (candidate.email != person.email) refuseEmail(candidate)
+            if (candidate.nameKey != person.nameKey) checkNamesakes(candidate, patch.get("confirmDistinct") == "true")
+            val before = PartiesAudit.snapshot(person)
+            draft.applyTo(person)
+            changed(outbox, person, before, UPDATED)
+            person
+        }
+
+    public fun deactivate(
+        id: UUID,
+        precondition: (Person) -> Unit,
+    ): Person =
+        PartiesTransactions.run(unit) { outbox ->
+            val person = getRequired(id).also(precondition)
+            if (person.isActive) {
+                val before = PartiesAudit.snapshot(person)
+                person.status = PartyStatuses.DEACTIVATED
+                changed(outbox, person, before, DEACTIVATED)
+            }
+            person
+        }
+
+    public fun reactivate(
+        id: UUID,
+        precondition: (Person) -> Unit,
+    ): Person =
+        PartiesTransactions.run(unit) { outbox ->
+            val person = getRequired(id).also(precondition)
+            if (person.isErased) Refusals.refuse("Parties.Person.Erased", "status")
+            if (!person.isActive) {
+                val before = PartiesAudit.snapshot(person)
+                person.status = PartyStatuses.ACTIVE
+                changed(outbox, person, before, REACTIVATED)
+            }
+            person
+        }
+
+    public fun list(
+        limit: Int,
+        after: ListPosition?,
+        includeDeactivated: Boolean,
+    ): Page<Person> = store.list(limit, after, includeDeactivated)
+
+    public fun count(includeDeactivated: Boolean): Long = store.count(includeDeactivated)
+
+    public fun searchPeople(
+        text: String,
+        limit: Int,
+        includeDeactivated: Boolean,
+    ): List<Person> = if (text.isBlank()) emptyList() else store.search(text, limit, includeDeactivated)
+
+    /** The company of kind naturalPerson that is the same human, if any. */
+    public fun findLinkedCompany(personId: UUID): UUID? = store.findLinkedCompany(personId)
+
+    override fun get(id: UUID): PersonInfo? = store.find(id)?.let(::info)
+
+    override fun getMany(ids: Collection<UUID>): List<PersonInfo> {
+        require(ids.size <= PersonLookup.MAX_ITEMS) { "At most ${PersonLookup.MAX_ITEMS} ids." }
+        return store.findMany(ids).map(::info)
+    }
+
+    override fun search(
+        text: String,
+        limit: Int,
+        includeDeactivated: Boolean,
+    ): List<PersonInfo> {
+        require(limit in 1..PersonLookup.MAX_ITEMS) { "The limit is 1 to ${PersonLookup.MAX_ITEMS}." }
+        return searchPeople(text, limit, includeDeactivated).map(::info)
+    }
+
+    private fun refuseEmail(person: Person) {
+        val email = person.email ?: return
+        store.findByEmail(email, person.id)?.let {
+            throw ValidationException(listOf(Refusals.duplicate("Parties.Person.EmailExists", "email", it)))
+        }
+    }
+
+    // A namesake is refused unless the caller may confirm and did; a confirmed pair is stored in both directions with the user and
+    // the time (PRD P3).
+    private fun checkNamesakes(
+        person: Person,
+        confirm: Boolean,
+    ) {
+        val namesakes = store.findNamesakes(person.nameKey, person.id)
+        if (namesakes.isEmpty()) return
+        val known = store.distinctIds(person.id).toSet()
+        val unconfirmed = namesakes.filter { it.id !in known }
+        if (unconfirmed.isEmpty()) return
+        if (!confirm) {
+            throw ValidationException(listOf(Refusals.duplicate("Parties.Person.NameExists", "lastName", unconfirmed.first().id)))
+        }
+        val user = confirmer.confirmer() ?: throw PlatformException(PlatformErrors.FORBIDDEN)
+        val now = clock.instant()
+        for (other in unconfirmed) {
+            store.addPair(PersonDistinctPair(person.id, other.id, user, now))
+            store.addPair(PersonDistinctPair(other.id, person.id, user, now))
+        }
+    }
+
+    private fun changed(
+        outbox: Outbox,
+        person: Person,
+        before: tools.jackson.databind.node.ObjectNode,
+        type: String,
+    ) {
+        person.updatedAt = clock.instant()
+        person.version = newVersion()
+        store.save(person)
+        outbox.publish(type, PersonEventData(person.id), person.id.toString())
+        audit.change(outbox, "Person", AuditKind.UPDATE, person.id, before, PartiesAudit.snapshot(person), PartiesAudit.PERSON_SENSITIVE)
+    }
+
+    public companion object {
+        public const val CREATED: String = "parties.person.created"
+        public const val UPDATED: String = "parties.person.updated"
+        public const val DEACTIVATED: String = "parties.person.deactivated"
+        public const val REACTIVATED: String = "parties.person.reactivated"
+
+        public fun info(person: Person): PersonInfo =
+            PersonInfo(
+                person.id,
+                person.firstName,
+                person.lastName,
+                person.title,
+                person.email,
+                person.language,
+                person.status,
+                person.isErased,
+            )
+
+        /** The name key the namesake checks use for a first and a last name. */
+        public fun nameKey(
+            firstName: String?,
+            lastName: String?,
+        ): String = PartyText.nameKey(firstName, lastName)
+    }
+}

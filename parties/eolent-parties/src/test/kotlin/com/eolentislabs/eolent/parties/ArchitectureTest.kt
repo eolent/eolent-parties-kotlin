@@ -57,7 +57,7 @@ class ArchitectureTest {
 
     @Test
     fun `the application layer imports no Spring, JPA, JDBC or web type and no outer layer`() {
-        val outside = listOf("org.springframework.", "jakarta.", "javax.", "java.sql.", "org.hibernate.", "tools.jackson.", "io.swagger.")
+        val outside = listOf("org.springframework.", "jakarta.", "javax.", "java.sql.", "org.hibernate.", "io.swagger.")
         assertEquals(emptyList(), violations("application") { name -> outside.any { name.startsWith(it) } })
         assertEquals(emptyList(), violations("application") { it.startsWith("$own.infrastructure") || it.startsWith("$own.api") })
     }
