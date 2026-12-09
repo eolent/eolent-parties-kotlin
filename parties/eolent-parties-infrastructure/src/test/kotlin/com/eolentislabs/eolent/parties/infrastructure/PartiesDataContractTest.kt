@@ -344,6 +344,10 @@ class PartiesDataContractTest
                 assertEquals(2, s.people.searchPeople("zed", 10, false).size)
                 assertEquals(1, s.people.searchPeople("bob z", 10, false).size)
                 assertEquals(people.size, s.people.count(false).toInt())
+                // a word of the text must match the name: a person with an e-mail is not found by another's name
+                s.people.create(CreatePerson("Eva", "Kral", email = "eva@example.com"))
+                assertEquals(0, s.people.searchPeople("kral jan", 10, false).size)
+                assertEquals(1, s.people.searchPeople("eva@example.com", 10, false).size)
             }
 
         @Test
