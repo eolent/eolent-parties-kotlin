@@ -17,7 +17,7 @@ build-logic/                  the shared Gradle plugins (explicit API, warnings 
 parties/eolent-parties-domain, -contracts, -application, -infrastructure, -api, eolent-parties   the module's layers and its artifact
 ```
 
-Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type; the infrastructure layer does not use the api layer; projects depend only inwards.
+Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
 
 ## Versions
 
