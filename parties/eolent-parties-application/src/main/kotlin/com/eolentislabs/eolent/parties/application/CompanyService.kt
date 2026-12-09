@@ -106,7 +106,6 @@ public class CompanyService(
     ): Company =
         PartiesTransactions.run(unit) { outbox ->
             val company = load(id, precondition)
-            if (company.isErased) Refusals.refuse("Parties.Company.Erased", "status")
             if (!company.isActive) {
                 val before = PartiesAudit.snapshot(company)
                 company.status = PartyStatuses.ACTIVE
