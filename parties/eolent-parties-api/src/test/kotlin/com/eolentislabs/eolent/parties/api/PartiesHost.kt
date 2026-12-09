@@ -55,7 +55,7 @@ class Answer(
 }
 
 /** Calls the host as one principal. */
-class Caller2(
+class PrincipalCaller(
     private val client: RestTestClient,
     private val token: String?,
 ) {

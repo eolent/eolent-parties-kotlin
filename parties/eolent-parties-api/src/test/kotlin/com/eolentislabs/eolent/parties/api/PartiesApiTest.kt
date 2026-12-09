@@ -22,9 +22,9 @@ class PartiesApiTest
         client: RestTestClient,
         tokens: OwnTokenIssuer,
     ) {
-        private val admin = Caller2(client, Principals.token(tokens, Principals.ADMINISTRATOR))
-        private val nobody = Caller2(client, Principals.token(tokens, Principals.NOBODY))
-        private val anonymous = Caller2(client, null)
+        private val admin = PrincipalCaller(client, Principals.token(tokens, Principals.ADMINISTRATOR))
+        private val nobody = PrincipalCaller(client, Principals.token(tokens, Principals.NOBODY))
+        private val anonymous = PrincipalCaller(client, null)
         private var counter = 0
 
         companion object {
