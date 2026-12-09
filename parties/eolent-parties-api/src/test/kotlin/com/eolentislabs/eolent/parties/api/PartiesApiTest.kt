@@ -164,7 +164,7 @@ class PartiesApiTest
             val tag = unique().replace("-", "")
             val made = (1..3).map { company("Listed $tag $it") }
             val first = admin.get("/api/v1/companies?limit=2&includeTotal=true&q=$tag")
-            assertEquals(3, first.items.size.coerceAtLeast(3))
+            assertEquals(2, first.items.size) // three companies match; the search is cut at the limit
             // the search answers without paging; the list pages
             val page = admin.get("/api/v1/companies?limit=2&includeTotal=true")
             assertEquals(2, page.items.size)
