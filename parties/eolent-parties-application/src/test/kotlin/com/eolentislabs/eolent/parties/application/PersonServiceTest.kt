@@ -98,3 +98,55 @@ class PersonServiceTest {
         assertEquals(1, w.events.count { it == "parties.person.erased" })
     }
 }
+
+class RaceTest {
+    private fun codes(block: () -> Unit) = assertFailsWith<ValidationException> { block() }.items.map { it.code.value }
+
+    @Test
+    fun `a raced unique index is repeated, then answered with the message of its rule`() {
+        var attempts = 0
+        val unit =
+            object : com.eolentislabs.eolent.kernel.persistence.UnitOfWork {
+                override fun <T> run(work: (com.eolentislabs.eolent.kernel.outbox.Outbox) -> T): T = error("not used")
+
+                override fun <T> runSerializable(work: (com.eolentislabs.eolent.kernel.outbox.Outbox) -> T): T {
+                    attempts++
+                    throw com.eolentislabs.eolent.kernel.persistence
+                        .UniqueViolationException("parties_person.uq_parties_person_email")
+                }
+
+                override fun <T> runRetryingConflicts(work: (com.eolentislabs.eolent.kernel.outbox.Outbox) -> T): T = error("not used")
+            }
+        assertEquals(listOf("Parties.Person.EmailRaced"), codes { PartiesTransactions.run(unit) { } })
+        assertEquals(3, attempts)
+        val other =
+            com.eolentislabs.eolent.kernel.persistence
+                .UniqueViolationException("something_else")
+        assertEquals(listOf("Parties.Request.Conflict"), codes { PartiesTransactions.map(other) })
+        // a name that merely contains a word of a rule's index is not that rule
+        assertEquals(
+            listOf("Parties.Request.Conflict"),
+            codes {
+                PartiesTransactions.map(
+                    com.eolentislabs.eolent.kernel.persistence
+                        .UniqueViolationException("syntax_tax_x"),
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `an erased person and an erased company take no change`() {
+        val w = World()
+        val person = w.people.create(CreatePerson("Jan", "Nowak"))
+        val company = w.companies.create(CreateCompany("Acme", "legalEntity"))
+        w.erasure.erasePerson(person.id, w.none)
+        w.erasure.eraseCompany(company.id, w.none)
+        assertEquals(listOf("Parties.Person.Erased"), codes { w.people.update(person.id, mapOf("note" to "x"), w.none) })
+        assertEquals(listOf("Parties.Company.Erased"), codes { w.companies.update(company.id, mapOf("note" to "x"), w.none) })
+        assertEquals(
+            listOf("Parties.Company.Erased"),
+            codes { w.companies.addAddress(company.id, CreateAddress("postal", "A", city = "X", country = "CZ"), w.none) },
+        )
+    }
+}

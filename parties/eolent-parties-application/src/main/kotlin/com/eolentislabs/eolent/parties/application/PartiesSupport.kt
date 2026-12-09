@@ -45,21 +45,20 @@ internal object PartiesTransactions {
         }
     }
 
-    /**
-     * The index names are those of the migrations; an index with no message of its own is the general "someone else changed the same
-     * data".
-     */
+    // The unique indexes of the migrations that have a message of their own; any other index is the general
+    // "someone else changed the same data".
+    private val races =
+        mapOf(
+            "uq_parties_company_registration" to ("Parties.Company.RegistrationNumberRaced" to "registrationNumber"),
+            "uq_parties_company_tax" to ("Parties.Company.TaxNumberRaced" to "taxNumber"),
+            "uq_parties_company_person" to ("Parties.Company.PersonLinkRaced" to "personId"),
+            "uq_parties_person_email" to ("Parties.Person.EmailRaced" to "email"),
+            "uq_parties_relationship_name_code" to ("Parties.RelationshipName.CodeRaced" to "code"),
+        )
+
     fun map(violation: UniqueViolationException): Nothing {
-        val name = violation.constraintName.orEmpty()
-        val (code, field) =
-            when {
-                "registration" in name -> "Parties.Company.RegistrationNumberRaced" to "registrationNumber"
-                "tax" in name -> "Parties.Company.TaxNumberRaced" to "taxNumber"
-                "company_person" in name -> "Parties.Company.PersonLinkRaced" to "personId"
-                "person_email" in name -> "Parties.Person.EmailRaced" to "email"
-                "relationship_name_code" in name -> "Parties.RelationshipName.CodeRaced" to "code"
-                else -> "Parties.Request.Conflict" to null
-            }
+        val name = violation.constraintName.orEmpty().substringAfterLast('.')
+        val (code, field) = races[name] ?: ("Parties.Request.Conflict" to null)
         Refusals.refuse(code, field)
     }
 }
