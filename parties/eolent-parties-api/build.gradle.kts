@@ -5,6 +5,8 @@ description = "Eolent Parties module, HTTP API: the operations, the module's man
 dependencies {
     api(project(":parties:eolent-parties-infrastructure"))
     api(libs.eolent.kernel.web)
+    // The names of the boolean properties that start with "is" (isPrimary, isErased, ...) in the JSON the API speaks.
+    api("com.fasterxml.jackson.core:jackson-annotations")
     compileOnly("jakarta.servlet:jakarta.servlet-api")
 }
 

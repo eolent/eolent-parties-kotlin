@@ -47,3 +47,27 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: The tests that need a database (Docker, Testcontainers)
         run: ./gradlew :parties:eolent-parties-infrastructure:test :parties:eolent-parties-api:test -Peolent.db=${{ matrix.database }}
+
+  dotnet-copies:
+    name: dotnet copies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The golden OpenAPI description and the manifest of the .NET module, copied to src/test/resources/dotnet, are the
+      # files at the commit in dotnet-ref.txt of eolent-parties-dotnet (the manifest compared as JSON, the description byte for byte).
+      # Moving to a newer commit of the .NET module changes dotnet-ref.txt and the copies together.
+      - name: Compare the copies with eolent-parties-dotnet at dotnet-ref.txt
+        run: |
+          ref=$(tr -d '[:space:]' < dotnet-ref.txt)
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || { echo "dotnet-ref.txt must hold the 40 character commit of eolent/eolent-parties-dotnet."; exit 1; }
+          git init -q dotnet
+          git -C dotnet fetch -q --depth 1 https://github.com/eolent/eolent-parties-dotnet.git "$ref"
+          git -C dotnet checkout -q FETCH_HEAD
+          status=0
+          copies=parties/eolent-parties-api/src/test/resources/dotnet
+          cmp -s dotnet/openapi/parties.v1.json "$copies/parties.v1.json" || { echo "::error file=$copies/parties.v1.json::differs from openapi/parties.v1.json at $ref"; status=1; }
+          cmp -s dotnet/src/Eolent.Parties/Eolent.Parties.Api/module.json "$copies/module.json" || { echo "::error file=$copies/module.json::differs from module.json at $ref"; status=1; }
+          # This repository's manifest is the .NET one but for its version.
+          ours=parties/eolent-parties-api/src/main/resources/META-INF/eolent/modules/parties
+          diff <(jq -S 'del(.version)' "$copies/module.json") <(jq -S 'del(.version)' "$ours/module.json") > /dev/null || { echo "::error file=$ours/module.json::differs from the .NET manifest beyond its version"; status=1; }
+          exit $status
