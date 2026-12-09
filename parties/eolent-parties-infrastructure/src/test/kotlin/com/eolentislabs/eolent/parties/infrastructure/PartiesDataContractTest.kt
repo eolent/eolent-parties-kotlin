@@ -228,7 +228,9 @@ class PartiesDataContractTest
                         .single()
                         .id
                 }
-            // MySQL 9.7 does not enforce this self-referencing composite key (the application's check, M3, is the guard there).
+            // MySQL 9.7 does not enforce this self-referencing composite key: with tenant 1, company 1, membership 1 present, it accepts
+            // `insert into m values (2, 1, 2, 1)` for a key (tenant, company, boss) = (1, 2, 1) that has no row. The guard there is
+            // the application check (PRD M3), asserted on every database in the hierarchy test.
             if (!PartiesDatabase.isMySql) {
                 assertFailsWith<Exception> {
                     insert(
@@ -257,6 +259,16 @@ class PartiesDataContractTest
                     s.memberships.create(
                         CreateMembership(c.id, eva.id, employee, LocalDate.parse("2026-01-01"), reportsToMembershipId = boss.id),
                     )
+                // a manager of another company: the application check (PRD M3) refuses it on every database, through the real stores
+                val other = company("Other")
+                assertEquals(
+                    listOf("Parties.Membership.ManagerNotInCompany"),
+                    codes {
+                        s.memberships.create(
+                            CreateMembership(other.id, jan.id, employee, LocalDate.parse("2026-01-01"), reportsToMembershipId = boss.id),
+                        )
+                    },
+                )
                 assertEquals(
                     listOf("Parties.Membership.Overlaps"),
                     codes { s.memberships.create(CreateMembership(c.id, jan.id, employee, LocalDate.parse("2026-05-01"))) },
