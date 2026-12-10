@@ -24,6 +24,14 @@ class PersonServiceTest {
     }
 
     @Test
+    fun `an erased person is not reactivated and takes no change`() {
+        val person = w.people.create(CreatePerson("Jan", "Nowak"))
+        w.erasure.erasePerson(person.id, w.none)
+        assertEquals(listOf("Parties.Person.Erased"), codes { w.people.reactivate(person.id, w.none) })
+        assertTrue(w.people.getRequired(person.id).isErased)
+    }
+
+    @Test
     fun `names are compared without accents, case and order`() {
         w.people.create(CreatePerson("Jan", "Nowak"))
         assertEquals(listOf("Parties.Person.NameExists"), codes { w.people.create(CreatePerson("NOWAK", "Ján")) })

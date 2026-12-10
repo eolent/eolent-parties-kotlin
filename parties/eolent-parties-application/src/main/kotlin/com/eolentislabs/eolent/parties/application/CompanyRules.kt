@@ -57,7 +57,7 @@ internal class CompanyDraft(
         if (v.required("kind", kind)) v.check("kind", kind in CompanyKinds.all)
         v.tooLong("registrationNumber", PartyText.number(registrationNumber), NUMBER_LENGTH)
         v.tooLong("taxNumber", PartyText.number(taxNumber), NUMBER_LENGTH)
-        v.check("country", country == null || COUNTRY.matches(country!!.trim()))
+        v.check("country", country.isNullOrBlank() || COUNTRY.matches(country!!.trim()))
         if (country.isNullOrBlank() && (PartyText.number(registrationNumber) != null || PartyText.number(taxNumber) != null)) {
             v.required("country", country)
         }
