@@ -1,0 +1,32 @@
+plugins { id("eolent.kotlin-library") }
+
+description = "Eolent Parties module, HTTP API: the operations, the module's manifest and messages."
+
+dependencies {
+    api(project(":parties:eolent-parties-infrastructure"))
+    api(libs.eolent.kernel.web)
+    compileOnly("jakarta.servlet:jakarta.servlet-api")
+}
+
+dependencies {
+    testImplementation(libs.eolent.kernel.data.postgresql)
+    testImplementation(libs.eolent.kernel.data.mysql)
+    testImplementation(libs.eolent.tenants)
+    testImplementation(libs.eolent.identity)
+    testImplementation(libs.eolent.audit)
+    testImplementation(libs.eolent.localization)
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc")
+    testImplementation("org.springframework.boot:spring-boot-starter-jdbc")
+    testImplementation("org.springframework.boot:spring-boot-starter-flyway")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-resttestclient")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-mysql")
+    testImplementation(libs.json.schema.validator)
+    // GPLv2 with the Universal FOSS Exception: test scope only (hub ADR 0014, decision 5).
+    testRuntimeOnly("com.mysql:mysql-connector-j")
+}
+
+tasks.test {
+    systemProperty("eolent.db", providers.gradleProperty("eolent.db").getOrElse("postgres:18"))
+}
