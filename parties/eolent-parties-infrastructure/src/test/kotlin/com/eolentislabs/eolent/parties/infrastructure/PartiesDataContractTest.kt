@@ -152,6 +152,8 @@ class PartiesDataContractTest
                     codes { s.people.create(CreatePerson("Eva", "K", email = "a@example.com")) },
                 )
                 assertEquals(listOf("Parties.Person.NameExists"), codes { s.people.create(CreatePerson("NOWAK", "Ján")) })
+                // a refused create leaves no row behind (the person is stored before the namesake check, then rolled back)
+                assertEquals(1, jdbc.queryForObject("select count(*) from parties_person", Int::class.java))
                 val b = s.people.create(CreatePerson("Nowak", "Jan", confirmDistinct = true))
                 assertEquals(2, jdbc.queryForObject("select count(*) from parties_person_distinct_pair", Int::class.java))
                 s.erasure.erasePerson(a.id) {}
@@ -228,7 +230,10 @@ class PartiesDataContractTest
                         .single()
                         .id
                 }
-            // MySQL 9.7 does not enforce this self-referencing composite key (the application's check, M3, is the guard there).
+            // MySQL 9.7.4 does not enforce this self-referencing composite key, checked on a table with the migration's shape and
+            // foreign_key_checks = 1: `foreign key (tenant_id, company_id, boss) references m (tenant_id, company_id, id)` accepts
+            // `insert into m values (.., tenant, company, 'a boss that does not exist')`, while the same key on a second table is refused
+            // with error 1452. The guard on MySQL is the application check (PRD M3), asserted on every database in the hierarchy test.
             if (!PartiesDatabase.isMySql) {
                 assertFailsWith<Exception> {
                     insert(
@@ -257,6 +262,16 @@ class PartiesDataContractTest
                     s.memberships.create(
                         CreateMembership(c.id, eva.id, employee, LocalDate.parse("2026-01-01"), reportsToMembershipId = boss.id),
                     )
+                // a manager of another company: the application check (PRD M3) refuses it on every database, through the real stores
+                val other = company("Other")
+                assertEquals(
+                    listOf("Parties.Membership.ManagerNotInCompany"),
+                    codes {
+                        s.memberships.create(
+                            CreateMembership(other.id, jan.id, employee, LocalDate.parse("2026-01-01"), reportsToMembershipId = boss.id),
+                        )
+                    },
+                )
                 assertEquals(
                     listOf("Parties.Membership.Overlaps"),
                     codes { s.memberships.create(CreateMembership(c.id, jan.id, employee, LocalDate.parse("2026-05-01"))) },

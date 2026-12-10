@@ -22,9 +22,9 @@ class PartiesApiTest
         client: RestTestClient,
         tokens: OwnTokenIssuer,
     ) {
-        private val admin = Caller2(client, Principals.token(tokens, Principals.ADMINISTRATOR))
-        private val nobody = Caller2(client, Principals.token(tokens, Principals.NOBODY))
-        private val anonymous = Caller2(client, null)
+        private val admin = PrincipalCaller(client, Principals.token(tokens, Principals.ADMINISTRATOR))
+        private val nobody = PrincipalCaller(client, Principals.token(tokens, Principals.NOBODY))
+        private val anonymous = PrincipalCaller(client, null)
         private var counter = 0
 
         companion object {
@@ -164,7 +164,7 @@ class PartiesApiTest
             val tag = unique().replace("-", "")
             val made = (1..3).map { company("Listed $tag $it") }
             val first = admin.get("/api/v1/companies?limit=2&includeTotal=true&q=$tag")
-            assertEquals(3, first.items.size.coerceAtLeast(3))
+            assertEquals(2, first.items.size) // three companies match; the search is cut at the limit
             // the search answers without paging; the list pages
             val page = admin.get("/api/v1/companies?limit=2&includeTotal=true")
             assertEquals(2, page.items.size)
