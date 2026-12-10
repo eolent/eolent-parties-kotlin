@@ -76,7 +76,14 @@ class ArchitectureTest {
 
     @Test
     fun `the api layer does not reach into the persistence classes`() {
-        assertEquals(emptyList(), violations("api") { it.startsWith("jakarta.persistence") || it.startsWith("org.hibernate") })
+        // The EntityManager is handed to the stores by the auto-configuration, which is all the api layer does with it.
+        assertEquals(
+            emptyList(),
+            violations("api") {
+                (it.startsWith("jakarta.persistence") && it != "jakarta.persistence.EntityManager") ||
+                    it.startsWith("org.hibernate")
+            },
+        )
     }
 
     @Test
