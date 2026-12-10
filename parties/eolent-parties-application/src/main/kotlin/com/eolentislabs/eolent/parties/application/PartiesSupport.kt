@@ -1,0 +1,157 @@
+package com.eolentislabs.eolent.parties.application
+
+import com.eolentislabs.eolent.kernel.audit.AuditChanges
+import com.eolentislabs.eolent.kernel.audit.AuditKind
+import com.eolentislabs.eolent.kernel.audit.AuditTrail
+import com.eolentislabs.eolent.kernel.errors.NotFoundException
+import com.eolentislabs.eolent.kernel.outbox.Outbox
+import com.eolentislabs.eolent.kernel.persistence.UniqueViolationException
+import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
+import com.eolentislabs.eolent.parties.domain.Company
+import com.eolentislabs.eolent.parties.domain.CompanyAddress
+import com.eolentislabs.eolent.parties.domain.Membership
+import com.eolentislabs.eolent.parties.domain.Person
+import com.eolentislabs.eolent.parties.domain.RelationshipName
+import tools.jackson.databind.node.JsonNodeFactory
+import tools.jackson.databind.node.ObjectNode
+import java.util.UUID
+
+internal const val MODULE = "parties"
+
+/** The version of a record: what the API shows as its ETag; a new one with every change. */
+internal fun newVersion(): String = UUID.randomUUID().toString().replace("-", "")
+
+internal fun notFound(): Nothing = throw NotFoundException()
+
+/**
+ * Where the use cases run: serializable transactions that are repeated when a unique index is raced (the repeat finds the winner and
+ * answers with the full message).
+ */
+internal object PartiesTransactions {
+    private const val ATTEMPTS = 3
+
+    fun <T> run(
+        unit: UnitOfWork,
+        work: (Outbox) -> T,
+    ): T {
+        var attempt = 1
+        while (true) {
+            try {
+                return unit.runSerializable(work)
+            } catch (violation: UniqueViolationException) {
+                if (attempt >= ATTEMPTS) map(violation)
+                attempt++
+            }
+        }
+    }
+
+    // The unique indexes of the migrations that have a message of their own; any other index is the general
+    // "someone else changed the same data".
+    private val races =
+        mapOf(
+            "uq_parties_company_registration" to ("Parties.Company.RegistrationNumberRaced" to "registrationNumber"),
+            "uq_parties_company_tax" to ("Parties.Company.TaxNumberRaced" to "taxNumber"),
+            "uq_parties_company_person" to ("Parties.Company.PersonLinkRaced" to "personId"),
+            "uq_parties_person_email" to ("Parties.Person.EmailRaced" to "email"),
+            "uq_parties_relationship_name_code" to ("Parties.RelationshipName.CodeRaced" to "code"),
+        )
+
+    fun map(violation: UniqueViolationException): Nothing {
+        val name = violation.constraintName.orEmpty().substringAfterLast('.')
+        val (code, field) = races[name] ?: ("Parties.Request.Conflict" to null)
+        Refusals.refuse(code, field)
+    }
+}
+
+/** The audit entries of the module's entities: change sets from the API-like shape of a record, less what changes with every change. */
+internal class PartiesAudit(
+    private val trail: AuditTrail?,
+) {
+    fun change(
+        outbox: Outbox,
+        entity: String,
+        kind: AuditKind,
+        id: UUID,
+        before: ObjectNode?,
+        after: ObjectNode?,
+        sensitive: Collection<String> = emptyList(),
+    ) {
+        trail?.recordChange(outbox, MODULE, entity, kind, id.toString(), AuditChanges.between(before, after, sensitive))
+    }
+
+    companion object {
+        val COMPANY_SENSITIVE = listOf("email", "phone", "note")
+        val PERSON_SENSITIVE = listOf("firstName", "lastName", "title", "email", "phone", "note")
+
+        private fun node(vararg properties: Pair<String, Any?>): ObjectNode {
+            val node = JsonNodeFactory.instance.objectNode()
+            for ((name, value) in properties) node.put(name, value?.toString())
+            return node
+        }
+
+        fun snapshot(c: Company): ObjectNode =
+            node(
+                "id" to c.id,
+                "kind" to c.kind,
+                "name" to c.name,
+                "registrationNumber" to c.registrationNumber,
+                "taxNumber" to c.taxNumber,
+                "country" to c.country,
+                "email" to c.email,
+                "phone" to c.phone,
+                "language" to c.language,
+                "note" to c.note,
+                "personId" to c.personId,
+                "status" to c.status,
+                "erasedAt" to c.erasedAt,
+                "createdAt" to c.createdAt,
+            )
+
+        fun snapshot(a: CompanyAddress): ObjectNode =
+            node(
+                "id" to a.id,
+                "companyId" to a.companyId,
+                "type" to a.type,
+                "line1" to a.line1,
+                "line2" to a.line2,
+                "city" to a.city,
+                "postalCode" to a.postalCode,
+                "region" to a.region,
+                "country" to a.country,
+                "isPrimary" to a.isPrimary,
+                "createdAt" to a.createdAt,
+            )
+
+        fun snapshot(p: Person): ObjectNode =
+            node(
+                "id" to p.id,
+                "firstName" to p.firstName,
+                "lastName" to p.lastName,
+                "title" to p.title,
+                "email" to p.email,
+                "phone" to p.phone,
+                "language" to p.language,
+                "note" to p.note,
+                "status" to p.status,
+                "erasedAt" to p.erasedAt,
+                "createdAt" to p.createdAt,
+            )
+
+        fun snapshot(m: Membership): ObjectNode =
+            node(
+                "id" to m.id,
+                "companyId" to m.companyId,
+                "personId" to m.personId,
+                "relationshipNameId" to m.relationshipNameId,
+                "position" to m.position,
+                "validFrom" to m.validFrom,
+                "validTo" to m.validTo,
+                "reportsToMembershipId" to m.reportsToMembershipId,
+                "createdAt" to m.createdAt,
+            )
+
+        fun snapshot(n: RelationshipName): ObjectNode =
+            node("id" to n.id, "code" to n.code, "isActive" to n.isActive, "createdAt" to n.createdAt)
+                .also { node -> node.putObject("texts").also { texts -> n.texts.toSortedMap().forEach { (k, v) -> texts.put(k, v) } } }
+    }
+}
