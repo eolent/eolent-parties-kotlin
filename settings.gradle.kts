@@ -12,8 +12,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "eolent-parties-kotlin"
 
-val layers = listOf("domain", "contracts", "application", "infrastructure", "api")
-for (layer in layers) {
-    include(":parties:eolent-parties-$layer")
-}
+include(":parties:eolent-parties-domain")
+include(":parties:eolent-parties-contracts")
+include(":parties:eolent-parties-application")
+include(":parties:eolent-parties-infrastructure")
+include(":parties:eolent-parties-api")
 include(":parties:eolent-parties")
