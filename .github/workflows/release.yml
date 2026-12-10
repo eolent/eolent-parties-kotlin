@@ -125,10 +125,11 @@ jobs:
         run: |
           export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -m 700 "$GNUPGHOME"
           printf '%s' "$SIGNING_KEY" | gpg --batch --import
-          find staging-deploy -type f ! -name '*.md5' ! -name '*.sha1' ! -name '*.sha256' ! -name '*.sha512' -print0 |
-            while IFS= read -r -d '' file; do
-              printf '%s' "$SIGNING_PASSWORD" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign "$file"
-            done
+          # The list is taken before the first signature is written, and signatures are never signed again.
+          find staging-deploy -type f ! -name '*.md5' ! -name '*.sha1' ! -name '*.sha256' ! -name '*.sha512' ! -name '*.asc' -print0 > "$RUNNER_TEMP/to-sign"
+          while IFS= read -r -d '' file; do
+            printf '%s' "$SIGNING_PASSWORD" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign "$file"
+          done < "$RUNNER_TEMP/to-sign"
           rm -rf "$GNUPGHOME"
       - name: The bundle
         run: cd staging-deploy && zip -qr "$RUNNER_TEMP/bundle.zip" .
