@@ -28,6 +28,10 @@ class PersonServiceTest {
         val person = w.people.create(CreatePerson("Jan", "Nowak"))
         w.erasure.erasePerson(person.id, w.none)
         assertEquals(listOf("Parties.Person.Erased"), codes { w.people.reactivate(person.id, w.none) })
+        val events = w.events.size
+        assertEquals(listOf("Parties.Person.Erased"), codes { w.people.update(person.id, mapOf("firstName" to "Honza"), w.none) })
+        assertEquals(events, w.events.size)
+        assertTrue(w.people.getRequired(person.id).firstName != "Honza")
         assertTrue(w.people.getRequired(person.id).isErased)
     }
 

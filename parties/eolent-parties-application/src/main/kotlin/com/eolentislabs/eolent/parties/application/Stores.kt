@@ -107,6 +107,9 @@ public interface PersonStore : UnitStore {
 
     public fun findLinkedCompany(personId: UUID): UUID?
 
+    /** The linked company (PRD C4) of each of these people that has one, by person id: one query for a page of a list. */
+    public fun findLinkedCompanies(personIds: Collection<UUID>): Map<UUID, UUID>
+
     public fun add(person: Person)
 
     public fun save(person: Person)

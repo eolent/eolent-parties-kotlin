@@ -209,6 +209,9 @@ class MemoryPeople(
             .firstOrNull { it.personId == personId }
             ?.id
 
+    override fun findLinkedCompanies(personIds: Collection<UUID>): Map<UUID, UUID> =
+        personIds.mapNotNull { id -> findLinkedCompany(id)?.let { id to it } }.toMap()
+
     override fun add(person: Person) {
         rows[person.id] = person
     }
