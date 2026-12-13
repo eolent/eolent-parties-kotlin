@@ -229,6 +229,33 @@ class PartiesApiTest
         }
 
         @Test
+        fun `a person in the list and in a search shows the companies they are in today and the company that is the same human`() {
+            val marie = person("Marie", "Zeleny${unique()}")
+            val alone = person("Karel", "Novy${unique()}")
+            val c = company()
+            val human = admin.post("/api/v1/companies", mapOf("name" to "Marie", "kind" to "naturalPerson"))
+            assertEquals(201, human.status, "${human.body}")
+            assertEquals(200, admin.patch("/api/v1/companies/${human.id()}", mapOf("personId" to marie.id()), human.etag).status)
+            val names = admin.post("/api/v1/relationship-names/starting-set")
+            val employee = names.items.first { it["code"] == "employee" }["id"]
+            val m =
+                admin.post(
+                    "/api/v1/memberships",
+                    mapOf("companyId" to c.id(), "personId" to marie.id(), "relationshipNameId" to employee, "validFrom" to "2020-01-01"),
+                )
+            assertEquals(201, m.status, "${m.body}")
+            for (url in listOf("/api/v1/people?limit=100", "/api/v1/people?q=${marie.body["lastName"]}")) {
+                val items = admin.get(url).items
+                val item = items.single { it["id"] == marie.id() }
+                assertEquals(listOf(c.id()), item["companyIds"], url)
+                assertEquals(human.id(), item["linkedCompanyId"], url)
+            }
+            val listed = admin.get("/api/v1/people?limit=100").items.single { it["id"] == alone.id() }
+            assertEquals(emptyList<Any?>(), listed["companyIds"])
+            assertNull(listed["linkedCompanyId"])
+        }
+
+        @Test
         fun `memberships, hierarchy, direct reports, managers, ending and the list filters`() {
             val c = company()
             val employee = admin.post("/api/v1/relationship-names/starting-set").items.first { it["code"] == "employee" }["id"]

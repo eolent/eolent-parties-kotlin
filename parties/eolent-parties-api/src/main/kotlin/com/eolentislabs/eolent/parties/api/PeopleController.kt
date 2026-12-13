@@ -111,6 +111,13 @@ public class PeopleController(
 ) {
     private fun companiesOf(personId: UUID): List<UUID> = memberships.getForPerson(personId).map { it.companyId }.distinct()
 
+    // A list or search item carries what a single person carries: the linked company (one query for the page)
+    // and the companies of today (one lookup per person).
+    private fun showAll(found: List<Person>): List<PersonResponse> {
+        val linked = people.findLinkedCompanies(found.map { it.id })
+        return found.map { show(it, linked[it.id], companiesOf(it.id)) }
+    }
+
     @GetMapping("/api/v1/people")
     @EolentOperation("partiesPeopleList")
     @EolentList(filters = [ListFilter("status")], sortable = ["createdAt"], defaultSort = "-createdAt", searchable = true)
@@ -119,11 +126,11 @@ public class PeopleController(
         val deactivated = includeDeactivated(request)
         request.search?.let { text ->
             val found = people.searchPeople(text, request.limit, deactivated)
-            return ListPage(found.map { show(it, null, companiesOf(it.id)) }, null, null)
+            return ListPage(showAll(found), null, null)
         }
         val total = if (request.includeTotal) people.count(deactivated) else null
         val page = people.list(request.limit, position(request), deactivated)
-        return cursors.page(page.items.map { show(it) }, request, page.hasMore, { cursorPosition(it.createdAt, it.id) }, total)
+        return cursors.page(showAll(page.items), request, page.hasMore, { cursorPosition(it.createdAt, it.id) }, total)
     }
 
     @PostMapping("/api/v1/people")

@@ -122,6 +122,10 @@ public class PersonService(
     /** The company of kind naturalPerson that is the same human, if any. */
     public fun findLinkedCompany(personId: UUID): UUID? = store.findLinkedCompany(personId)
 
+    /** The linked company of each of these people that has one, by person id. */
+    public fun findLinkedCompanies(personIds: Collection<UUID>): Map<UUID, UUID> =
+        if (personIds.isEmpty()) emptyMap() else store.findLinkedCompanies(personIds)
+
     override fun get(id: UUID): PersonInfo? = store.find(id)?.let(::info)
 
     override fun getMany(ids: Collection<UUID>): List<PersonInfo> {
