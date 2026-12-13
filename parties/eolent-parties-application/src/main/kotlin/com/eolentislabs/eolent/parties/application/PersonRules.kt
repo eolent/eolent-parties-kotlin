@@ -57,7 +57,9 @@ internal class PersonDraft(
     companion object {
         const val NAME = 100
         const val TITLE = 50
-        const val NAME_KEY = 200
+
+        /** The key of a name is both names and a space: two names of the longest size make 201. */
+        const val NAME_KEY = 255
         val PATCH_NAMES = listOf("firstName", "lastName", "title", "email", "phone", "language", "note", "confirmDistinct")
         val PATCH_BOOLEANS = listOf("confirmDistinct")
 

@@ -36,6 +36,13 @@ class PersonServiceTest {
     }
 
     @Test
+    fun `two names of the longest size make a key that fits and a longer name is refused`() {
+        val person = w.people.create(CreatePerson("a".repeat(100), "b".repeat(100)))
+        assertEquals(201, person.nameKey.length)
+        assertEquals(listOf("Eolent.Validation.TooLong"), codes { w.people.create(CreatePerson("a".repeat(101), "Nowak")) })
+    }
+
+    @Test
     fun `names are compared without accents, case and order`() {
         w.people.create(CreatePerson("Jan", "Nowak"))
         assertEquals(listOf("Parties.Person.NameExists"), codes { w.people.create(CreatePerson("NOWAK", "Ján")) })
