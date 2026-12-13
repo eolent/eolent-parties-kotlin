@@ -302,6 +302,17 @@ class PartiesDataContractTest
             }
 
         @Test
+        fun `the linked companies of a page of people are found in one query`() =
+            inA {
+                val jan = s.people.create(CreatePerson("Jan", "Nowak"))
+                val eva = s.people.create(CreatePerson("Eva", "Svobodova"))
+                val c = s.companies.create(CreateCompany("Jan Nowak", "naturalPerson"))
+                s.companies.update(c.id, mapOf("personId" to jan.id.toString()), {})
+                assertEquals(mapOf(jan.id to c.id), s.people.findLinkedCompanies(listOf(jan.id, eva.id)))
+                assertEquals(emptyMap(), s.people.findLinkedCompanies(emptyList()))
+            }
+
+        @Test
         fun `erasure keeps the id and the memberships, removes the facts and leaves a tombstone`() =
             inA {
                 val person = s.people.create(CreatePerson("Jan", "Nowak", email = "j@example.com"))

@@ -361,6 +361,18 @@ internal class JpaPersonStore(
     override fun findLinkedCompany(personId: UUID): UUID? =
         em.query("select r.id from CompanyRow r where r.personId = :p", UUID::class.java, "p" to personId, limit = 1).firstOrNull()
 
+    override fun findLinkedCompanies(personIds: Collection<UUID>): Map<UUID, UUID> =
+        if (personIds.isEmpty()) {
+            emptyMap()
+        } else {
+            em
+                .query(
+                    "select r.personId, r.id from CompanyRow r where r.personId in :ids",
+                    Array<Any?>::class.java,
+                    "ids" to personIds,
+                ).associate { (it[0] as UUID) to (it[1] as UUID) }
+        }
+
     override fun add(person: Person) {
         val row = PersonRow(person.id, createdAt = person.createdAt)
         copy(person, row)
