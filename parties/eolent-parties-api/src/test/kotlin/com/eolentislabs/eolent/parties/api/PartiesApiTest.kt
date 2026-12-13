@@ -229,6 +229,38 @@ class PartiesApiTest
         }
 
         @Test
+        fun `the answers of a change to a person show the same links as the person itself`() {
+            val hana = person("Hana", "Modra${unique()}")
+            val c = company()
+            val human = admin.post("/api/v1/companies", mapOf("name" to "Hana", "kind" to "naturalPerson"))
+            assertEquals(200, admin.patch("/api/v1/companies/${human.id()}", mapOf("personId" to hana.id()), human.etag).status)
+            val names = admin.post("/api/v1/relationship-names/starting-set")
+            val employee = names.items.first { it["code"] == "employee" }["id"]
+            val m =
+                admin.post(
+                    "/api/v1/memberships",
+                    mapOf("companyId" to c.id(), "personId" to hana.id(), "relationshipNameId" to employee, "validFrom" to "2020-01-01"),
+                )
+            assertEquals(201, m.status, "${m.body}")
+            val url = "/api/v1/people/${hana.id()}"
+
+            fun etag() = admin.get(url).etag
+
+            fun check(
+                answer: Answer,
+                linked: Any?,
+            ) {
+                assertEquals(200, answer.status, "${answer.body}")
+                assertEquals(listOf(c.id()), answer.body["companyIds"])
+                assertEquals(linked, answer.body["linkedCompanyId"])
+            }
+            check(admin.patch(url, mapOf("note" to "x"), etag()), human.id())
+            check(admin.post("$url/deactivate", etag = etag()), human.id())
+            check(admin.post("$url/reactivate", etag = etag()), human.id())
+            check(admin.post("$url/erase", etag = etag()), null)
+        }
+
+        @Test
         fun `a person in the list and in a search shows the companies they are in today and the company that is the same human`() {
             val marie = person("Marie", "Zeleny${unique()}")
             val alone = person("Karel", "Novy${unique()}")
