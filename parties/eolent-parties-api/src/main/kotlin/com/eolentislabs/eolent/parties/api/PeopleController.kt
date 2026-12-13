@@ -204,14 +204,15 @@ public class PeopleController(
     ): PersonResponse {
         val person = erasure.erasePerson(id(personId)) { request.requireIfMatch(it.version) }
         response.version(person.version)
-        return show(person)
+        return show(person, people.findLinkedCompany(person.id), companiesOf(person.id))
     }
 
+    // The answer of a change carries what a single person carries, so a client can replace what it holds with it.
     private fun linked(
         person: Person,
         response: HttpServletResponse,
     ): PersonResponse {
         response.version(person.version)
-        return show(person, people.findLinkedCompany(person.id))
+        return show(person, people.findLinkedCompany(person.id), companiesOf(person.id))
     }
 }
