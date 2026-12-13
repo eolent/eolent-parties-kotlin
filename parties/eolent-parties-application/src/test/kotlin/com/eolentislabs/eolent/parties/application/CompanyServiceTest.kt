@@ -137,6 +137,23 @@ class CompanyServiceTest {
     }
 
     @Test
+    fun `an erased company and its addresses take no change`() {
+        val company = acme()
+        w.erasure.eraseCompany(company.id, w.none)
+        val events = w.events.size
+        val erased = listOf("Parties.Company.Erased")
+        assertEquals(erased, codes { w.companies.update(company.id, mapOf("name" to "Other"), w.none) })
+        assertEquals(
+            erased,
+            codes { w.companies.addAddress(company.id, CreateAddress("postal", "Main 1", city = "Praha", country = "CZ"), w.none) },
+        )
+        assertEquals(erased, codes { w.companies.updateAddress(company.id, java.util.UUID(0, 1), mapOf("city" to "Brno"), w.none) })
+        assertEquals(erased, codes { w.companies.removeAddress(company.id, java.util.UUID(0, 1), w.none) })
+        assertEquals(events, w.events.size)
+        assertTrue(w.companies.getRequired(company.id).name != "Other")
+    }
+
+    @Test
     fun `a company of kind naturalPerson links to one active person, once`() {
         val person = w.people.create(CreatePerson("Jan", "Novak"))
         val a = w.companies.create(CreateCompany("Jan Novak", "naturalPerson"))
