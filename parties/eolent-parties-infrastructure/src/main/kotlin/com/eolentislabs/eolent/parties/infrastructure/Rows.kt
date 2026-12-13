@@ -71,7 +71,7 @@ internal open class PersonRow(
     @field:Column(length = 50) open var phone: String? = null,
     @field:Column(length = 10) open var language: String? = null,
     @field:Column(length = 2000) open var note: String? = null,
-    @field:Column(name = "name_key", nullable = false, length = 200) open var nameKey: String = "",
+    @field:Column(name = "name_key", nullable = false, length = 255) open var nameKey: String = "",
     @field:Column(nullable = false, length = 20) open var status: String = "",
     @field:Column(name = "erased_at") open var erasedAt: Instant? = null,
     @field:Column(name = "legacy_id", length = 100) open var legacyId: String? = null,

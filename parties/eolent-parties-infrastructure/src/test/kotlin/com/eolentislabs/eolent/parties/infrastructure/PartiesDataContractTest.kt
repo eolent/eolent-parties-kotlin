@@ -302,6 +302,22 @@ class PartiesDataContractTest
             }
 
         @Test
+        fun `a person with the longest first and last name is stored with the whole name key`() =
+            inA {
+                val person = s.people.create(CreatePerson("a".repeat(100), "b".repeat(100)))
+                assertEquals(
+                    201,
+                    s.people
+                        .getRequired(person.id)
+                        .nameKey.length,
+                )
+                assertEquals(
+                    201,
+                    jdbc.queryForObject("select max(length(name_key)) from parties_person where id = ?", Int::class.java, bind(person.id)),
+                )
+            }
+
+        @Test
         fun `erasure keeps the id and the memberships, removes the facts and leaves a tombstone`() =
             inA {
                 val person = s.people.create(CreatePerson("Jan", "Nowak", email = "j@example.com"))
