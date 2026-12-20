@@ -4,6 +4,15 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## 0.2.0-alpha.13
+
+On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.13` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.13`. This is the first version of Parties for Kotlin on Maven Central (`0.2.0-alpha.9` was never published).
+
+- Built and tested on the kernel `0.2.0-alpha.13`; no change to the module's code was needed for the move (Parties makes no outgoing calls, so the `OutgoingCallFailure` change of `0.2.0-alpha.12` does not touch it).
+- The comparison with the .NET module moves to the commit of eolent-parties-dotnet at its `0.2.0-alpha.13` bump (`dotnet-ref.txt`); the manifest and the OpenAPI description are unchanged.
+
+**Upgrade:** a new installation adds `com.eolentislabs.eolent:eolent-parties:0.2.0-alpha.13`; it needs the `0.2.0-alpha.13` kernel. For a build of this repository, nothing changes but the version.
+
 ## 0.2.0-alpha.9
 
 The first release of Parties for Kotlin, on the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.9` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.9`.
