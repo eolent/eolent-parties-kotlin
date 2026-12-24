@@ -4,6 +4,15 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## 0.2.0-alpha.15
+
+On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.15` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.15`.
+
+- Built and tested on the kernel `0.2.0-alpha.15`; no change to the module's code was needed for the move.
+- The comparison with the .NET module moves to the commit of eolent-parties-dotnet at its `0.2.0-alpha.15` release (`dotnet-ref.txt`); the OpenAPI description is unchanged, the manifest differs only in its version.
+
+**Upgrade:** a new installation adds `com.eolentislabs.eolent:eolent-parties:0.2.0-alpha.15`; it needs the `0.2.0-alpha.15` kernel. For a build of this repository, nothing changes but the version.
+
 ## 0.2.0-alpha.14
 
 On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.14` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.14`.
