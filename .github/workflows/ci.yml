@@ -71,3 +71,23 @@ jobs:
           ours=parties/eolent-parties-api/src/main/resources/META-INF/eolent/modules/parties
           diff <(jq -S 'del(.version)' "$copies/module.json") <(jq -S 'del(.version)' "$ours/module.json") > /dev/null || { echo "::error file=$ours/module.json::differs from the .NET manifest beyond its version"; status=1; }
           exit $status
+
+  # The languages: every language file of the repository has the keys, named arguments and plural forms of English (plan: LANGUAGES-PLAN.md in eolent/strategy, step L2).
+  # The check is the hub's scripts/check-cultures.mjs at a pinned commit, so a change of the check is a deliberate update of HUB_REF. --expected lists the languages this repository has finished;
+  # a language that is not listed is not an error and is counted as missing. Widen the list in the pull request that adds a language.
+  languages:
+    name: languages
+    runs-on: ubuntu-latest
+    env:
+      HUB_REF: 5a39fccbbe85baf81eaaa771f8bb626ca5c7d35c
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: eolent/eolent
+          ref: ${{ env.HUB_REF }}
+          path: hub
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node hub/scripts/check-cultures.mjs --expected en,cs parties
