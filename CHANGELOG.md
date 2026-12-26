@@ -4,6 +4,15 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## 0.2.0-alpha.17
+
+On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.17` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.17`. `0.2.0-alpha.16` was never released for this module.
+
+- Built and tested on the kernel `0.2.0-alpha.17`; no change to the module's code was needed for the move. The kernel's people lookup moved from `GET /api/v1/people` to `GET /api/v1/user-lookup` in that version, so it no longer clashes with the `/api/v1/people` route of this module, which is unchanged.
+- The comparison with the .NET module stays at the commit in `dotnet-ref.txt` (the `0.2.0-alpha.15` release of eolent-parties-dotnet): the OpenAPI description and the manifest of the .NET module are unchanged since then, except for the manifest's version.
+
+**Upgrade:** a new installation adds `com.eolentislabs.eolent:eolent-parties:0.2.0-alpha.17`; it needs the `0.2.0-alpha.17` kernel. For a build of this repository, nothing changes but the version.
+
 ## 0.2.0-alpha.15
 
 On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.15` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.15`.
