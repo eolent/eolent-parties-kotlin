@@ -4,6 +4,17 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## 0.2.0-alpha.18
+
+On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.18` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.18`.
+
+- Built and tested on the kernel `0.2.0-alpha.18`; the routes and the description of the module are unchanged.
+- The module's messages in ten more languages: German, Spanish, French, Italian, Brazilian Portuguese, Polish, Dutch, Slovak, Japanese and Simplified Chinese (`i18n/*.json`), machine drafts that are unreviewed. The continuous integration check of the languages now expects all twelve.
+- The continuous integration now checks this module's manifest against the API path registry of the hub, so a route, operation id, permission, event or error code that clashes with the kernel or another add-on fails the build.
+- The comparison with the .NET module moves to the commit of eolent-parties-dotnet at its `0.2.0-alpha.18` release (`dotnet-ref.txt`); the OpenAPI description and the manifest of the .NET module are unchanged since the `0.2.0-alpha.15` release, except for the manifest's version.
+
+**Upgrade:** a new installation adds `com.eolentislabs.eolent:eolent-parties:0.2.0-alpha.18`; it needs the `0.2.0-alpha.18` kernel. For a build of this repository, nothing changes but the version.
+
 ## 0.2.0-alpha.17
 
 On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.17` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.17`. `0.2.0-alpha.16` was never released for this module.
