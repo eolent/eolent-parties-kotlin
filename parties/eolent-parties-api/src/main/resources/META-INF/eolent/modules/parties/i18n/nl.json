@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Er bestaat al een bedrijf met dit registratienummer in dit land.",
-  "Parties.Company.TaxNumberExists.Detail": "Er bestaat al een bedrijf met dit belastingnummer in dit land.",
+  "Parties.Company.TaxNumberExists.Detail": "Er bestaat al een bedrijf met dit belastingnummer.",
   "Parties.Company.Erased.Detail": "Het bedrijf is gewist en kan niet worden teruggezet.",
+  "Parties.Company.NumberExists.Detail": "Een bedrijf heeft dit nummer al.",
+  "Parties.Company.NumberTypeExists.Detail": "Het bedrijf heeft al een nummer van dit type voor dit land.",
+  "Parties.Company.NumberRaced.Detail": "Een ander verzoek heeft dit nummer zojuist toegevoegd.",
+  "Parties.Company.NumberTypeRaced.Detail": "Een ander verzoek heeft zojuist een nummer van dit type en land aan het bedrijf toegevoegd.",
+  "Parties.Company.PersonNotActive.Detail": "De persoon is gedeactiveerd en kan niet aan een bedrijf worden gekoppeld.",
   "Parties.Company.PersonNotFound.Detail": "De persoon bestaat niet of is gewist.",
   "Parties.Company.PersonAlreadyLinked.Detail": "De persoon is al aan een ander bedrijf gekoppeld.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "Het primaire adres kan niet worden uitgeschakeld. Maak in plaats daarvan een ander adres primair.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Een record met deze legacy-identificatie is gewist en wordt niet opnieuw geladen.",
   "Parties.Request.Conflict.Detail": "Een ander verzoek heeft op hetzelfde moment dezelfde gegevens gewijzigd; herhaal het verzoek.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Een ander verzoek heeft zojuist een bedrijf met dit registratienummer in dit land aangemaakt.",
-  "Parties.Company.TaxNumberRaced.Detail": "Een ander verzoek heeft zojuist een bedrijf met dit belastingnummer in dit land aangemaakt.",
+  "Parties.Company.TaxNumberRaced.Detail": "Een ander verzoek heeft zojuist een bedrijf met dit belastingnummer aangemaakt.",
   "Parties.Company.PersonLinkRaced.Detail": "Een ander verzoek heeft deze persoon zojuist aan een bedrijf gekoppeld.",
   "Parties.Person.EmailRaced.Detail": "Een ander verzoek heeft zojuist een persoon met dit e-mailadres aangemaakt.",
   "Parties.RelationshipName.CodeRaced.Detail": "Een ander verzoek heeft zojuist een relatienaam met deze code aangemaakt."

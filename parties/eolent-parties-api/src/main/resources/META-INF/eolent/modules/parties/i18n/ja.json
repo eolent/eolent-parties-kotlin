@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "この国には、この登録番号の会社が既に存在します。",
-  "Parties.Company.TaxNumberExists.Detail": "この国には、この税番号の会社が既に存在します。",
+  "Parties.Company.TaxNumberExists.Detail": "この税番号の会社が既に存在します。",
   "Parties.Company.Erased.Detail": "会社は消去されたため、元に戻すことはできません。",
+  "Parties.Company.NumberExists.Detail": "この番号を持つ会社が既に存在します。",
+  "Parties.Company.NumberTypeExists.Detail": "この会社には、この国のこの種類の番号が既にあります。",
+  "Parties.Company.NumberRaced.Detail": "別のリクエストがこの番号を追加したところです。",
+  "Parties.Company.NumberTypeRaced.Detail": "別のリクエストが、この会社にこの種類と国の番号を追加したところです。",
+  "Parties.Company.PersonNotActive.Detail": "この人は無効化されているため、会社にリンクできません。",
   "Parties.Company.PersonNotFound.Detail": "個人が存在しないか、消去されました。",
   "Parties.Company.PersonAlreadyLinked.Detail": "この個人は、既に別の会社にリンクされています。",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "プライマリの住所はオフにできません。代わりに別の住所をプライマリにしてください。",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "この旧識別子のレコードは消去されており、再び読み込まれません。",
   "Parties.Request.Conflict.Detail": "別のリクエストが同時に同じデータを変更しました。リクエストをやり直してください。",
   "Parties.Company.RegistrationNumberRaced.Detail": "別のリクエストが、この国でこの登録番号の会社を作成したところです。",
-  "Parties.Company.TaxNumberRaced.Detail": "別のリクエストが、この国でこの税番号の会社を作成したところです。",
+  "Parties.Company.TaxNumberRaced.Detail": "別のリクエストが、この税番号の会社を作成したところです。",
   "Parties.Company.PersonLinkRaced.Detail": "別のリクエストが、この個人を会社にリンクしたところです。",
   "Parties.Person.EmailRaced.Detail": "別のリクエストが、このメールアドレスの個人を作成したところです。",
   "Parties.RelationshipName.CodeRaced.Detail": "別のリクエストが、このコードの関係名を作成したところです。"

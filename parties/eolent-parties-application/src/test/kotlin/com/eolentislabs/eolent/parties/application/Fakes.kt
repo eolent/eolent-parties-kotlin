@@ -1,5 +1,7 @@
 package com.eolentislabs.eolent.parties.application
 
+import com.eolentislabs.eolent.kernel.errors.PlatformErrors
+import com.eolentislabs.eolent.kernel.errors.PlatformException
 import com.eolentislabs.eolent.kernel.events.EventContext
 import com.eolentislabs.eolent.kernel.events.EventEnvelope
 import com.eolentislabs.eolent.kernel.events.TraceContext
@@ -110,22 +112,64 @@ class MemoryCompanies : CompanyStore {
 
     override fun findMany(ids: Collection<UUID>) = ids.mapNotNull(rows::get)
 
+    private fun duplicate(company: Company) =
+        company.taxKey != null && rows.values.any { it.id != company.id && it.taxKey == company.taxKey }
+
+    private fun listed(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
+    ) = rows.values.filter { (includeDeactivated || it.isActive) && (!duplicateTaxNumber || duplicate(it)) }
+
     override fun search(
         text: String,
         limit: Int,
         includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
     ): List<Company> {
         val number = PartyText.number(text)
+        val keys = number?.let(PartyText::taxSearchKeys).orEmpty()
         val lower = text.lowercase()
-        return rows.values
-            .filter { !it.isErased && (includeDeactivated || it.isActive) }
-            .filter {
-                it.name.lowercase().contains(
-                    lower,
-                ) || (number != null && (it.registrationNumber == number || it.taxNumber == number))
+        return listed(includeDeactivated, duplicateTaxNumber)
+            .filter { !it.isErased }
+            .filter { c ->
+                c.name.lowercase().contains(lower) ||
+                    (
+                        number != null &&
+                            (
+                                c.registrationNumber == number || c.taxNumber == number || c.taxKey in keys ||
+                                    c.numbers.any { it.value == number || (it.type == "vat" && it.valueKey in keys) }
+                            )
+                    )
             }.sortedBy { it.name }
             .take(limit)
     }
+
+    override fun findByTaxKey(
+        taxKey: String,
+        except: UUID?,
+    ) = rows.values
+        .filter { it.taxKey == taxKey && it.id != except }
+        .minWithOrNull(compareBy({ it.taxClaim == null }, { it.createdAt }, { it.id }))
+        ?.id
+
+    override fun isTaxClaimed(
+        taxKey: String,
+        except: UUID,
+    ) = rows.values.any { it.taxClaim == taxKey && it.id != except }
+
+    override fun findByVatKey(
+        valueKey: String,
+        except: UUID,
+    ) = rows.values.firstOrNull { c -> c.id != except && c.numbers.any { it.type == "vat" && it.valueKey == valueKey } }?.id
+
+    override fun findByNumber(
+        uniqueScope: String,
+        valueKey: String,
+        exceptNumberId: UUID,
+    ) = rows.values
+        .firstOrNull { c ->
+            c.numbers.any { it.uniqueScope == uniqueScope && it.valueKey == valueKey && it.id != exceptNumberId }
+        }?.id
 
     override fun findByRegistrationNumber(
         country: String,
@@ -148,9 +192,13 @@ class MemoryCompanies : CompanyStore {
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
-    ) = position(rows.values.filter { includeDeactivated || it.isActive }, after, limit, { it.createdAt }, { it.id })
+        duplicateTaxNumber: Boolean,
+    ) = position(listed(includeDeactivated, duplicateTaxNumber), after, limit, { it.createdAt }, { it.id })
 
-    override fun count(includeDeactivated: Boolean) = rows.values.count { includeDeactivated || it.isActive }.toLong()
+    override fun count(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
+    ) = listed(includeDeactivated, duplicateTaxNumber).size.toLong()
 
     override fun add(company: Company) {
         rows[company.id] = company
@@ -348,11 +396,15 @@ class World(
     val membershipStore = MemoryMemberships(peopleStore)
     val erasureStore = MemoryErasure(peopleStore)
     val hasher = LegacyKeyHasher { type, id -> "h:$type:$id" }
-    val companies = CompanyService(companyStore, peopleStore, unit, ids, clock)
+    /** Set to make the caller one who may not read people (C7). */
+    var mayReadPeople = true
+    val linkGuard = PersonLinkGuard { if (!mayReadPeople) throw PlatformException(PlatformErrors.FORBIDDEN) }
+    val companies = CompanyService(companyStore, peopleStore, unit, ids, clock, linkGuard)
     val people = PersonService(peopleStore, unit, ids, clock, { confirmer })
     val names = RelationshipNameService(nameStore, unit, ids, clock)
     val memberships = MembershipService(membershipStore, companyStore, peopleStore, nameStore, names, unit, ids, clock)
-    val erasure = ErasureService(companyStore, peopleStore, erasureStore, hasher, unit, clock)
+    val erasure = ErasureService(companyStore, peopleStore, erasureStore, hasher, unit, clock, membershipStore)
+    val writer = PartyWriterService(people, companies, memberships, names, nameStore)
     val events: List<String> get() = unit.outbox.published.map { it.first }
     val none: (Any) -> Unit = {}
 }

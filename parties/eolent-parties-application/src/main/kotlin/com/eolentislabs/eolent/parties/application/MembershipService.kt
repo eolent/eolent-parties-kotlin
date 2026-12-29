@@ -39,7 +39,22 @@ public class MembershipService(
     public fun today(): LocalDate = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)
 
     public fun create(request: CreateMembership): Membership =
-        PartiesTransactions.run(unit) { outbox ->
+        PartiesTransactions.run(unit) { outbox -> createIn(outbox, request, ids.next()) }
+
+    // The create with an id the caller chose (PRD K6): a record of the current tenant with this id is returned as it is.
+    internal fun createWithId(
+        id: UUID,
+        request: CreateMembership,
+    ): Membership = PartiesTransactions.run(unit) { outbox -> store.find(id) ?: createIn(outbox, request, id) }
+
+    internal fun find(id: UUID): Membership? = store.find(id)
+
+    private fun createIn(
+        outbox: Outbox,
+        request: CreateMembership,
+        id: UUID,
+    ): Membership =
+        run {
             request.validate()
             nameService.ensureStartingSet(outbox)
             val companyId = request.companyId!!
@@ -85,7 +100,7 @@ public class MembershipService(
                 Refusals.refuse(code, "relationshipNameId")
             }
             checkOverlaps(companyId, personId, nameId, person.nameKey, from, request.validTo, null)
-            val membership = Membership(ids.next(), companyId, personId, nameId, clock.instant())
+            val membership = Membership(id, companyId, personId, nameId, clock.instant())
             membership.position =
                 com.eolentislabs.eolent.parties.domain.PartyText
                     .clean(request.position)
@@ -115,6 +130,13 @@ public class MembershipService(
             patch.throwIfInvalid()
             val draft = MembershipDraft.from(membership, patch)
             draft.validate()
+            // D6: nothing is written about an erased person. Ending the membership and changing its manager still work.
+            val position =
+                com.eolentislabs.eolent.parties.domain.PartyText
+                    .clean(draft.position)
+            if (position != null && position != membership.position && people.find(membership.personId)?.isErased == true) {
+                Refusals.refuse("Parties.Person.Erased", "position")
+            }
             val from = draft.parsedValidFrom
             val end = membership.validTo
             if (end != null && end < from) Refusals.invalid("validFrom")
@@ -133,9 +155,7 @@ public class MembershipService(
             val manager = draft.parsedReportsTo
             if (manager != null && manager != membership.reportsToMembershipId) checkManager(membership, manager)
             val before = PartiesAudit.snapshot(membership)
-            membership.position =
-                com.eolentislabs.eolent.parties.domain.PartyText
-                    .clean(draft.position)
+            membership.position = position
             membership.validFrom = from
             membership.reportsToMembershipId = manager
             changed(outbox, membership, before, UPDATED)

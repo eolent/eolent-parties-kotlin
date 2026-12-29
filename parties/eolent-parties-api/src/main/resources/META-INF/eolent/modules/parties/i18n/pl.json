@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Firma z tym numerem rejestracyjnym już istnieje w tym kraju.",
-  "Parties.Company.TaxNumberExists.Detail": "Firma z tym numerem podatkowym już istnieje w tym kraju.",
+  "Parties.Company.TaxNumberExists.Detail": "Firma z tym numerem podatkowym już istnieje.",
   "Parties.Company.Erased.Detail": "Firma została wymazana i nie można tego cofnąć.",
+  "Parties.Company.NumberExists.Detail": "Ten numer ma już inna firma.",
+  "Parties.Company.NumberTypeExists.Detail": "Firma ma już numer tego rodzaju dla tego kraju.",
+  "Parties.Company.NumberRaced.Detail": "Inne żądanie właśnie dodało ten numer.",
+  "Parties.Company.NumberTypeRaced.Detail": "Inne żądanie właśnie dodało firmie numer tego rodzaju i kraju.",
+  "Parties.Company.PersonNotActive.Detail": "Osoba jest dezaktywowana i nie można jej powiązać z firmą.",
   "Parties.Company.PersonNotFound.Detail": "Osoba nie istnieje lub została wymazana.",
   "Parties.Company.PersonAlreadyLinked.Detail": "Osoba jest już powiązana z inną firmą.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "Adresu głównego nie można wyłączyć. Zamiast tego ustaw jako główny inny adres.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Rekord z tym dawnym identyfikatorem został wymazany i nie jest ładowany ponownie.",
   "Parties.Request.Conflict.Detail": "Inne żądanie zmieniło te same dane w tym samym momencie; powtórz żądanie.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Inne żądanie właśnie utworzyło firmę z tym numerem rejestracyjnym w tym kraju.",
-  "Parties.Company.TaxNumberRaced.Detail": "Inne żądanie właśnie utworzyło firmę z tym numerem podatkowym w tym kraju.",
+  "Parties.Company.TaxNumberRaced.Detail": "Inne żądanie właśnie utworzyło firmę z tym numerem podatkowym.",
   "Parties.Company.PersonLinkRaced.Detail": "Inne żądanie właśnie powiązało tę osobę z firmą.",
   "Parties.Person.EmailRaced.Detail": "Inne żądanie właśnie utworzyło osobę z tym adresem e-mail.",
   "Parties.RelationshipName.CodeRaced.Detail": "Inne żądanie właśnie utworzyło nazwę relacji o tym kodzie."

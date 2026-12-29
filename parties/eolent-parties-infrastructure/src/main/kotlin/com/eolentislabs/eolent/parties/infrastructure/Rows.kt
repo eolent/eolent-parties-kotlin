@@ -36,11 +36,27 @@ internal open class CompanyRow(
     @field:Column(nullable = false, length = 64) open var etag: String = "",
     @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
     @field:Column(name = "updated_at", nullable = false) open var updatedAt: Instant = Instant.EPOCH,
+    @field:Column(name = "tax_key", length = 52) open var taxKey: String? = null,
+    @field:Column(name = "tax_claim", length = 52) open var taxClaim: String? = null,
 ) : TenantScopedEntity() {
     @field:Version
     @field:Column(name = "lock_version", nullable = false)
     open var lockVersion: Long = 0
 }
+
+@Entity
+@Table(name = "parties_company_number")
+internal open class NumberRow(
+    @field:Id open var id: UUID = UUID(0, 0),
+    @field:Column(name = "company_id", nullable = false) open var companyId: UUID = UUID(0, 0),
+    @field:Column(nullable = false, length = 20) open var type: String = "",
+    @field:Column(name = "value", nullable = false, length = 50) open var number: String = "",
+    @field:Column(name = "value_key", nullable = false, length = 52) open var valueKey: String = "",
+    @field:Column(length = 2) open var country: String? = null,
+    @field:Column(length = 100) open var label: String? = null,
+    @field:Column(name = "unique_scope", length = 23) open var uniqueScope: String? = null,
+    @field:Column(name = "created_at", nullable = false) open var createdAt: Instant = Instant.EPOCH,
+) : TenantScopedEntity()
 
 @Entity
 @Table(name = "parties_company_address")

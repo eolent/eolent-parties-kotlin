@@ -10,6 +10,7 @@ import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.parties.application.CompanyService
 import com.eolentislabs.eolent.parties.application.ErasureService
 import com.eolentislabs.eolent.parties.application.MembershipService
+import com.eolentislabs.eolent.parties.application.PartyWriterService
 import com.eolentislabs.eolent.parties.application.PersonService
 import com.eolentislabs.eolent.parties.application.RelationshipNameService
 import jakarta.persistence.EntityManager
@@ -64,7 +65,7 @@ class PartiesServices(
     confirmer: UUID? = UUID(9, 9),
 ) {
     val names = RelationshipNameService(stores.relationshipNames, unit, ids, clock)
-    val companies = CompanyService(stores.companies, stores.people, unit, ids, clock)
+    val companies = CompanyService(stores.companies, stores.people, unit, ids, clock, {})
     val people = PersonService(stores.people, unit, ids, clock, { confirmer })
     val memberships =
         MembershipService(stores.memberships, stores.companies, stores.people, stores.relationshipNames, names, unit, ids, clock)
@@ -76,7 +77,9 @@ class PartiesServices(
             { type, id -> "h:$type:$id" },
             unit,
             clock,
+            stores.memberships,
         )
+    val writer = PartyWriterService(people, companies, memberships, names, stores.relationshipNames)
 }
 
 /** The database of this run: -Peolent.db=postgres:18 (or mysql:9.7); one container for every test class. */

@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Firma s tímto identifikačním číslem už v dané zemi existuje.",
-  "Parties.Company.TaxNumberExists.Detail": "Firma s tímto daňovým číslem už v dané zemi existuje.",
+  "Parties.Company.TaxNumberExists.Detail": "Firma s tímto daňovým číslem už existuje.",
   "Parties.Company.Erased.Detail": "Firma byla vymazána a nelze ji vrátit zpět.",
+  "Parties.Company.NumberExists.Detail": "Toto číslo už má jiná firma.",
+  "Parties.Company.NumberTypeExists.Detail": "Firma už má číslo tohoto typu pro tuto zemi.",
+  "Parties.Company.NumberRaced.Detail": "Jiný požadavek právě přidal toto číslo.",
+  "Parties.Company.NumberTypeRaced.Detail": "Jiný požadavek právě přidal firmě číslo tohoto typu a země.",
+  "Parties.Company.PersonNotActive.Detail": "Osoba je deaktivovaná a nelze ji propojit s firmou.",
   "Parties.Company.PersonNotFound.Detail": "Osoba neexistuje nebo byla vymazána.",
   "Parties.Company.PersonAlreadyLinked.Detail": "Osoba je už propojena s jinou firmou.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "Hlavní adresu nelze vypnout. Určete místo ní jinou adresu jako hlavní.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Záznam s tímto původním identifikátorem byl vymazán a znovu se nenačítá.",
   "Parties.Request.Conflict.Detail": "Jiný požadavek změnil stejná data ve stejnou chvíli; zopakujte požadavek.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Jiný požadavek právě vytvořil firmu s tímto identifikačním číslem v dané zemi.",
-  "Parties.Company.TaxNumberRaced.Detail": "Jiný požadavek právě vytvořil firmu s tímto daňovým číslem v dané zemi.",
+  "Parties.Company.TaxNumberRaced.Detail": "Jiný požadavek právě vytvořil firmu s tímto daňovým číslem.",
   "Parties.Company.PersonLinkRaced.Detail": "Jiný požadavek právě propojil tuto osobu s firmou.",
   "Parties.Person.EmailRaced.Detail": "Jiný požadavek právě vytvořil osobu s touto e-mailovou adresou.",
   "Parties.RelationshipName.CodeRaced.Detail": "Jiný požadavek právě vytvořil název vztahu s tímto kódem."

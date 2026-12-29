@@ -62,6 +62,7 @@ class PartiesDataContractTest
                 "parties_relationship_name",
                 "parties_person_distinct_pair",
                 "parties_company_address",
+                "parties_company_number",
                 "parties_company",
                 "parties_person",
             ).forEach { jdbc.update("delete from $it") }

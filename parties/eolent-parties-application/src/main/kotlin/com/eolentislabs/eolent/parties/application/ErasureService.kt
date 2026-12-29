@@ -20,7 +20,7 @@ public data class ErasedEventData(
 /**
  * Erasure for a data-protection request (PRD D3): personal facts become placeholders, the id and the memberships stay,
  * a legacy identifier leaves a keyed hash behind (a tombstone). A company of kind naturalPerson and its person are one
- * human and go together.
+ * human and go together. The position of an erased person's memberships is cleared (PRD D6).
  */
 public class ErasureService(
     private val companies: CompanyStore,
@@ -29,6 +29,7 @@ public class ErasureService(
     private val hasher: LegacyKeyHasher,
     private val unit: UnitOfWork,
     private val clock: Clock,
+    private val memberships: MembershipStore,
     audit: AuditTrail? = null,
 ) {
     private val audit = PartiesAudit(audit)
@@ -68,12 +69,22 @@ public class ErasureService(
             company.name = "Erased company " + short(company.id)
             company.registrationNumber = null
             company.taxNumber = null
+            company.taxKey = null
+            company.taxClaim = null
             company.email = null
             company.phone = null
             company.language = null
             company.note = null
             company.legacyId = null
+            // Each removed address and number is in the log as a delete, without its values (PRD D3).
+            company.addresses.forEach {
+                audit.change(outbox, "CompanyAddress", AuditKind.DELETE, it.id, PartiesAudit.snapshot(it), null)
+            }
             company.addresses.clear()
+            company.numbers.forEach {
+                audit.change(outbox, "CompanyNumber", AuditKind.DELETE, it.id, PartiesAudit.snapshot(it), null)
+            }
+            company.numbers.clear()
             company.status = PartyStatuses.DEACTIVATED
             company.erasedAt = now
             company.updatedAt = now
@@ -105,6 +116,7 @@ public class ErasureService(
             person.updatedAt = now
             person.version = newVersion()
             erasure.removePairsOf(person.id)
+            clearPositions(outbox, person.id, now)
             outbox.publish(PERSON_ERASED, ErasedEventData(person.id), person.id.toString())
             audit.change(
                 outbox,
@@ -121,6 +133,27 @@ public class ErasureService(
         // The person is saved before the company: the company points at the person.
         if (person != null) people.save(person)
         if (company != null) companies.save(company)
+    }
+
+    // D6: the free text of a position is about the person. The membership, its name, period and manager stay.
+    private fun clearPositions(
+        outbox: Outbox,
+        personId: UUID,
+        now: Instant,
+    ) {
+        for (membership in memberships.listForPerson(personId).filter { it.position != null }) {
+            val before = PartiesAudit.snapshot(membership)
+            membership.position = null
+            membership.updatedAt = now
+            membership.version = newVersion()
+            memberships.save(membership)
+            outbox.publish(
+                MembershipService.UPDATED,
+                MembershipEventData(membership.id, membership.companyId, membership.personId),
+                membership.id.toString(),
+            )
+            audit.change(outbox, "Membership", AuditKind.UPDATE, membership.id, before, PartiesAudit.snapshot(membership))
+        }
     }
 
     private fun tombstone(

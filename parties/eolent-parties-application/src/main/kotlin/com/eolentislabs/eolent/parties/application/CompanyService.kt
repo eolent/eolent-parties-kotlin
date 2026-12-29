@@ -2,14 +2,19 @@ package com.eolentislabs.eolent.parties.application
 
 import com.eolentislabs.eolent.kernel.audit.AuditKind
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
+import com.eolentislabs.eolent.kernel.errors.ValidationException
+import com.eolentislabs.eolent.kernel.errors.ValidationItem
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.outbox.Outbox
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.parties.contracts.AddressInfo
 import com.eolentislabs.eolent.parties.contracts.CompanyInfo
 import com.eolentislabs.eolent.parties.contracts.CompanyLookup
+import com.eolentislabs.eolent.parties.contracts.CompanyNumberInfo
 import com.eolentislabs.eolent.parties.domain.Company
 import com.eolentislabs.eolent.parties.domain.CompanyAddress
+import com.eolentislabs.eolent.parties.domain.CompanyNumber
+import com.eolentislabs.eolent.parties.domain.CompanyNumberTypes
 import com.eolentislabs.eolent.parties.domain.PartyStatuses
 import java.time.Clock
 import java.util.UUID
@@ -20,39 +25,49 @@ public data class CompanyEventData(
     val kind: String,
 )
 
-/** The use cases of companies and their addresses (PRD C1 to C5, D1), and the company lookup other modules use. */
+/**
+ * The use cases of companies, their addresses and further numbers (PRD C1 to C8, D1), and the company lookup other
+ * modules use.
+ */
 public class CompanyService(
     private val store: CompanyStore,
     private val people: PersonStore,
     private val unit: UnitOfWork,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val linkGuard: PersonLinkGuard,
     audit: AuditTrail? = null,
 ) : CompanyLookup {
     private val audit = PartiesAudit(audit)
 
-    /** Creates a company; refuses a duplicate registration or tax number of the country. */
+    /** Creates a company; refuses a duplicate registration or tax number, and a link to a person that a change refuses. */
     public fun create(request: CreateCompany): Company =
-        PartiesTransactions.run(unit) { outbox ->
-            val draft = CompanyDraft.from(request)
-            draft.validate()
-            val now = clock.instant()
-            val company = Company(ids.next(), now)
-            draft.applyTo(company)
-            refuseDuplicates(company)
-            company.version = newVersion()
-            store.add(company)
-            publish(outbox, CREATED, company)
-            audit.change(
-                outbox,
-                "Company",
-                AuditKind.CREATE,
-                company.id,
-                null,
-                PartiesAudit.snapshot(company),
-            )
-            company
-        }
+        PartiesTransactions.run(unit) { outbox -> createIn(outbox, request, ids.next()) }
+
+    // The create with an id the caller chose (PRD K6): a record of the current tenant with this id is returned as it is.
+    internal fun createWithId(
+        id: UUID,
+        request: CreateCompany,
+    ): Company = PartiesTransactions.run(unit) { outbox -> store.find(id) ?: createIn(outbox, request, id) }
+
+    private fun createIn(
+        outbox: Outbox,
+        request: CreateCompany,
+        id: UUID,
+    ): Company {
+        val draft = CompanyDraft.from(request)
+        draft.validate()
+        val company = Company(id, clock.instant())
+        draft.applyTo(company)
+        refuseDuplicates(company, company.taxKey != null)
+        company.taxClaim = company.taxKey
+        company.personId?.let { checkPersonLink(company, it) }
+        company.version = newVersion()
+        store.add(company)
+        publish(outbox, CREATED, company)
+        audit.change(outbox, "Company", AuditKind.CREATE, company.id, null, PartiesAudit.snapshot(company))
+        return company
+    }
 
     /** The company, or `404`. */
     public fun getRequired(id: UUID): Company = store.find(id) ?: notFound()
@@ -74,13 +89,26 @@ public class CompanyService(
             draft.applyTo(candidate)
             val linked = candidate.personId
             if (linked != null && linked != company.personId) checkPersonLink(company, linked)
+            // C6 checks a change of the number or the country. The holder of a number may rewrite it in another spelling
+            // of the same comparison form, whatever duplicates it still has.
+            val checkTaxKey =
+                (candidate.taxNumber to candidate.country) != (company.taxNumber to company.country) &&
+                    candidate.taxKey != null &&
+                    candidate.taxKey != company.taxClaim
             if (Triple(candidate.registrationNumber, candidate.taxNumber, candidate.country) !=
                 Triple(company.registrationNumber, company.taxNumber, company.country)
             ) {
-                refuseDuplicates(candidate)
+                refuseDuplicates(candidate, checkTaxKey)
+            }
+            // Who holds the number after this save: a number that passed the check is claimed; a duplicate from before
+            // C6 claims its number only when the holder has given it up.
+            var claim = candidate.taxKey
+            if (claim != null && claim != company.taxClaim && !checkTaxKey && store.isTaxClaimed(claim, company.id)) {
+                claim = null
             }
             val before = PartiesAudit.snapshot(company)
             draft.applyTo(company)
+            company.taxClaim = claim
             touch(outbox, company, before)
             company
         }
@@ -90,7 +118,8 @@ public class CompanyService(
         precondition: (Company) -> Unit,
     ): Company =
         PartiesTransactions.run(unit) { outbox ->
-            val company = load(id, precondition)
+            // An erased company is deactivated already: deactivating it changes nothing and succeeds (PRD D3).
+            val company = getRequired(id).also(precondition)
             if (company.isActive) {
                 val before = PartiesAudit.snapshot(company)
                 company.status = PartyStatuses.DEACTIVATED
@@ -186,19 +215,108 @@ public class CompanyService(
             company
         }
 
+    /** Adds a further registration number (PRD C8). Answers with the company; the new number is its last. */
+    public fun addNumber(
+        id: UUID,
+        request: CreateCompanyNumber,
+        precondition: (Company) -> Unit,
+    ): Company =
+        PartiesTransactions.run(unit) { outbox ->
+            val company = load(id, precondition)
+            val draft = CompanyNumberDraft.from(request)
+            draft.validate()
+            val number = CompanyNumber(ids.next(), company.id, clock.instant())
+            draft.applyTo(number)
+            refuseNumber(company, number)
+            company.numbers.add(number)
+            audit.change(outbox, "CompanyNumber", AuditKind.CREATE, number.id, null, PartiesAudit.snapshot(number))
+            touch(outbox, company, PartiesAudit.snapshot(company))
+            company
+        }
+
+    /** Changes a further number with a JSON Merge Patch (PRD C8). */
+    public fun updateNumber(
+        id: UUID,
+        numberId: UUID,
+        body: Any?,
+        precondition: (Company) -> Unit,
+    ): Company =
+        PartiesTransactions.run(unit) { outbox ->
+            val company = load(id, precondition)
+            val number = company.numbers.singleOrNull { it.id == numberId } ?: notFound()
+            val patch = MergePatch.read(body, CompanyNumberDraft.PATCH_NAMES)
+            patch.throwIfInvalid()
+            val draft = CompanyNumberDraft.from(number, patch)
+            draft.validate()
+            // The checks run on a copy, so a refused change leaves the number as it was.
+            val candidate = CompanyNumber(number.id, company.id, number.createdAt)
+            draft.applyTo(candidate)
+            if ((candidate.uniqueScope to candidate.valueKey) != (number.uniqueScope to number.valueKey)) {
+                refuseNumber(company, candidate)
+            }
+            val before = PartiesAudit.snapshot(number)
+            draft.applyTo(number)
+            audit.change(outbox, "CompanyNumber", AuditKind.UPDATE, number.id, before, PartiesAudit.snapshot(number))
+            touch(outbox, company, PartiesAudit.snapshot(company))
+            company
+        }
+
+    /** Removes a further number (PRD C8). */
+    public fun removeNumber(
+        id: UUID,
+        numberId: UUID,
+        precondition: (Company) -> Unit,
+    ): Company =
+        PartiesTransactions.run(unit) { outbox ->
+            val company = load(id, precondition)
+            val number = company.numbers.singleOrNull { it.id == numberId } ?: notFound()
+            company.numbers.remove(number)
+            audit.change(outbox, "CompanyNumber", AuditKind.DELETE, number.id, PartiesAudit.snapshot(number), null)
+            touch(outbox, company, PartiesAudit.snapshot(company))
+            company
+        }
+
+    // C8: one number of a type and country per company, and a type, country and value once per tenant (not for "other"); a
+    // vat number is compared with every tax number (C6).
+    private fun refuseNumber(
+        company: Company,
+        number: CompanyNumber,
+    ) {
+        val scope = number.uniqueScope ?: return
+        if (company.numbers.any { it.id != number.id && it.uniqueScope == scope }) {
+            Refusals.refuse("Parties.Company.NumberTypeExists", "type")
+        }
+        var code = "Parties.Company.NumberExists"
+        var holder = store.findByNumber(scope, number.valueKey, number.id)
+        if (number.type == CompanyNumberTypes.VAT) {
+            holder = holder ?: store.findByVatKey(number.valueKey, company.id)
+            if (holder == null) {
+                code = "Parties.Company.TaxNumberExists"
+                holder = store.findByTaxKey(number.valueKey, company.id)
+            }
+        }
+        holder?.let { throw ValidationException(listOf(Refusals.duplicate(code, "value", it))) }
+    }
+
     public fun list(
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
-    ): Page<Company> = store.list(limit, after, includeDeactivated)
+        duplicateTaxNumber: Boolean = false,
+    ): Page<Company> = store.list(limit, after, includeDeactivated, duplicateTaxNumber)
 
-    public fun count(includeDeactivated: Boolean): Long = store.count(includeDeactivated)
+    public fun count(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean = false,
+    ): Long = store.count(includeDeactivated, duplicateTaxNumber)
 
     public fun searchCompanies(
         text: String,
         limit: Int,
         includeDeactivated: Boolean,
-    ): List<Company> = if (text.isBlank()) emptyList() else store.search(text, limit, includeDeactivated)
+        duplicateTaxNumber: Boolean = false,
+    ): List<Company> =
+        if (text.isBlank()) emptyList() else store.search(text, limit, includeDeactivated, duplicateTaxNumber)
 
     override fun get(id: UUID): CompanyInfo? = store.find(id)?.let(::info)
 
@@ -225,23 +343,28 @@ public class CompanyService(
             if (it.isErased) Refusals.refuse("Parties.Company.Erased", "status")
         }
 
-    // PRD C4: the person exists and is not erased, and no other company is linked to them.
+    // PRD C4, C7: the caller may read people; the person exists, is active and is not erased, and no other company is
+    // linked to them.
     private fun checkPersonLink(
         company: Company,
         personId: UUID,
     ) {
+        linkGuard.require()
         val person = people.find(personId)
         if (person == null || person.isErased) Refusals.refuse("Parties.Company.PersonNotFound", "personId")
         if (!person.isActive) Refusals.refuse("Parties.Company.PersonNotActive", "personId")
         store.findByPerson(personId, company.id)?.let {
-            throw com.eolentislabs.eolent.kernel.errors.ValidationException(
-                listOf(Refusals.duplicate("Parties.Company.PersonAlreadyLinked", "personId", it)),
-            )
+            throw ValidationException(listOf(Refusals.duplicate("Parties.Company.PersonAlreadyLinked", "personId", it)))
         }
     }
 
-    private fun refuseDuplicates(company: Company) {
-        val items = mutableListOf<com.eolentislabs.eolent.kernel.errors.ValidationItem>()
+    // C3 (the number as written, per country) and, when asked, C6 (the comparison form, across countries): one item for the
+    // tax number.
+    private fun refuseDuplicates(
+        company: Company,
+        checkTaxKey: Boolean,
+    ) {
+        val items = mutableListOf<ValidationItem>()
         val country = company.country
         if (country != null) {
             company.registrationNumber?.let { number ->
@@ -249,16 +372,14 @@ public class CompanyService(
                     items += Refusals.duplicate("Parties.Company.RegistrationNumberExists", "registrationNumber", it)
                 }
             }
-            company.taxNumber?.let { number ->
-                store.findByTaxNumber(country, number, company.id)?.let {
-                    items += Refusals.duplicate("Parties.Company.TaxNumberExists", "taxNumber", it)
-                }
-            }
         }
-        if (items.isNotEmpty()) {
-            throw com.eolentislabs.eolent.kernel.errors
-                .ValidationException(items)
-        }
+        val key = company.taxKey.takeIf { checkTaxKey }
+        val holder =
+            key?.let { store.findByTaxKey(it, company.id) }
+                ?: country?.let { c -> company.taxNumber?.let { store.findByTaxNumber(c, it, company.id) } }
+                ?: key?.let { store.findByVatKey(it, company.id) }
+        holder?.let { items += Refusals.duplicate("Parties.Company.TaxNumberExists", "taxNumber", it) }
+        if (items.isNotEmpty()) throw ValidationException(items)
     }
 
     // The unique index on the primary flag is checked per statement: the old primary is saved as "not primary" before another
@@ -328,6 +449,9 @@ public class CompanyService(
                 company.isErased,
                 addresses.firstOrNull { it.isPrimary },
                 addresses.filterNot { it.isPrimary },
+                company.numbers.sortedWith(compareBy({ it.createdAt }, { it.id })).map {
+                    CompanyNumberInfo(it.id, it.type, it.value, it.country, it.label)
+                },
             )
         }
     }

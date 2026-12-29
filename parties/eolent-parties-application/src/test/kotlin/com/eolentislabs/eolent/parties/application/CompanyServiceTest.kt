@@ -52,8 +52,8 @@ class CompanyServiceTest {
             listOf("Parties.Company.RegistrationNumberExists", "Parties.Company.TaxNumberExists"),
             codes { acme() },
         )
-        // another country is another number
-        acme(country = "SK")
+        // another country is another registration number (a tax number is one per tenant, C6)
+        w.companies.create(CreateCompany("Acme", "legalEntity", "123456", "SK999", "SK"))
     }
 
     @Test
@@ -134,6 +134,32 @@ class CompanyServiceTest {
         w.companies.reactivate(company.id, w.none)
         w.erasure.eraseCompany(company.id, w.none)
         assertEquals(listOf("Parties.Company.Erased"), codes { w.companies.reactivate(company.id, w.none) })
+    }
+
+    @Test
+    @Trait("requirement", "D3")
+    fun `deactivating an erased company changes nothing and succeeds`() {
+        val company = acme()
+        w.erasure.eraseCompany(company.id, w.none)
+        val version = company.version
+        val events = w.events.size
+        assertEquals(version, w.companies.deactivate(company.id, w.none).version)
+        assertEquals(events, w.events.size)
+    }
+
+    @Test
+    @Trait("requirement", "C9")
+    fun `an edited address keeps its id, and can become the primary one`() {
+        val company = acme()
+        w.companies.addAddress(company.id, CreateAddress("postal", "A", city = "X", country = "CZ"), w.none)
+        w.companies.addAddress(company.id, CreateAddress("postal", "B", city = "X", country = "CZ"), w.none)
+        val second = company.addresses.single { it.line1 == "B" }
+        val version = company.version
+        w.companies.updateAddress(company.id, second.id, mapOf("city" to "Brno", "isPrimary" to true), w.none)
+        assertEquals(listOf(second.id), company.addresses.filter { it.isPrimary }.map { it.id })
+        assertEquals("Brno", company.addresses.single { it.id == second.id }.city)
+        assertEquals(2, company.addresses.size)
+        assertTrue(company.version != version)
     }
 
     @Test

@@ -16,6 +16,19 @@ public data class AddressInfo(
     val isPrimary: Boolean,
 )
 
+/** A further registration number of a company, as other modules see it (PRD C8). */
+public data class CompanyNumberInfo(
+    val id: UUID,
+    /** `vat`, `tax`, `eori`, `lei`, `gln`, `dataBox` or `other`. */
+    val type: String,
+    /** The number, without spaces and separators. */
+    val value: String,
+    /** ISO 3166-1 alpha-2; null for `lei` and `gln`. */
+    val country: String?,
+    /** What a number of type `other` is called. */
+    val label: String?,
+)
+
 /** A company, as other modules see it: never the legacy identifier, the phone or the note. */
 public data class CompanyInfo(
     val id: UUID,
@@ -30,6 +43,8 @@ public data class CompanyInfo(
     val isErased: Boolean,
     val primaryAddress: AddressInfo?,
     val otherAddresses: List<AddressInfo>,
+    /** The further registration numbers (PRD C8), in the order they were added. */
+    val numbers: List<CompanyNumberInfo> = emptyList(),
 )
 
 /**
@@ -42,7 +57,10 @@ public interface CompanyLookup {
     /** At most [MAX_ITEMS] ids; the companies that exist. */
     public fun getMany(ids: Collection<UUID>): List<CompanyInfo>
 
-    /** Companies whose name, number or e-mail matches [text]; erased ones never. */
+    /**
+     * Companies whose name, registration number, tax number (with or without its country prefix), further number or
+     * e-mail matches [text]; erased ones never.
+     */
     public fun search(
         text: String,
         limit: Int,

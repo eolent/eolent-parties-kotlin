@@ -117,6 +117,8 @@
         "name",
         "registrationNumber",
         "taxNumber",
+        "taxKey",
+        "taxClaim",
         "email",
         "phone",
         "note"
@@ -133,6 +135,17 @@
         "city",
         "postalCode",
         "region"
+      ]
+    },
+    {
+      "name": "CompanyNumber",
+      "description": "A further registration number of a company.",
+      "tenancy": "tenantScoped",
+      "auditing": true,
+      "sensitiveProperties": [
+        "value",
+        "valueKey",
+        "label"
       ]
     },
     {
@@ -188,7 +201,7 @@
       "operationId": "partiesCompaniesList",
       "method": "GET",
       "path": "/api/v1/companies",
-      "description": "The companies of the current tenant: the active ones, or with filter[status]=deactivated or filter[status]=active,deactivated; q searches by name, registration number, tax number and e-mail.",
+      "description": "The companies of the current tenant: the active ones, or with filter[status]=deactivated or filter[status]=active,deactivated; q searches by name, registration number, tax number (with or without its country prefix), further numbers and e-mail; filter[duplicateTaxNumber]=true keeps the companies whose tax number another company has.",
       "permission": "Parties.Companies.Read",
       "tenancy": "tenantScoped",
       "entity": "Company"
@@ -197,7 +210,7 @@
       "operationId": "partiesCompaniesCreate",
       "method": "POST",
       "path": "/api/v1/companies",
-      "description": "Create a company.",
+      "description": "Create a company. A company of kind naturalPerson can name its person with personId, which needs Parties.People.Read too.",
       "permission": "Parties.Companies.Create",
       "tenancy": "tenantScoped",
       "entity": "Company"
@@ -215,7 +228,7 @@
       "operationId": "partiesCompaniesUpdate",
       "method": "PATCH",
       "path": "/api/v1/companies/{companyId}",
-      "description": "Change a company (JSON Merge Patch).",
+      "description": "Change a company (JSON Merge Patch). Setting personId needs Parties.People.Read too.",
       "permission": "Parties.Companies.Update",
       "tenancy": "tenantScoped",
       "entity": "Company"
@@ -260,7 +273,7 @@
       "operationId": "partiesCompaniesErase",
       "method": "POST",
       "path": "/api/v1/companies/{companyId}/erase",
-      "description": "Erase a company for a data-protection request: its personal facts become placeholders, its addresses and legacy identifier are removed, the id stays. A company of kind naturalPerson is erased together with its person. Cannot be undone.",
+      "description": "Erase a company for a data-protection request: its personal facts become placeholders, its addresses, further numbers and legacy identifier are removed, the id stays. A company of kind naturalPerson is erased together with its person. Cannot be undone.",
       "permission": "Parties.Erase",
       "tenancy": "tenantScoped",
       "entity": "Company"
@@ -273,6 +286,33 @@
       "permission": "Parties.Memberships.Read",
       "tenancy": "tenantScoped",
       "entity": "Membership"
+    },
+    {
+      "operationId": "partiesCompanyNumbersCreate",
+      "method": "POST",
+      "path": "/api/v1/companies/{companyId}/numbers",
+      "description": "Add a further registration number to a company (vat, tax, eori, lei, gln, dataBox or other). Answers with the company.",
+      "permission": "Parties.Companies.Update",
+      "tenancy": "tenantScoped",
+      "entity": "Company"
+    },
+    {
+      "operationId": "partiesCompanyNumbersDelete",
+      "method": "DELETE",
+      "path": "/api/v1/companies/{companyId}/numbers/{numberId}",
+      "description": "Remove a further registration number. Answers with the company.",
+      "permission": "Parties.Companies.Update",
+      "tenancy": "tenantScoped",
+      "entity": "Company"
+    },
+    {
+      "operationId": "partiesCompanyNumbersUpdate",
+      "method": "PATCH",
+      "path": "/api/v1/companies/{companyId}/numbers/{numberId}",
+      "description": "Change a further registration number (JSON Merge Patch). Answers with the company.",
+      "permission": "Parties.Companies.Update",
+      "tenancy": "tenantScoped",
+      "entity": "Company"
     },
     {
       "operationId": "partiesCompaniesReactivate",
@@ -404,7 +444,7 @@
       "operationId": "partiesPeopleErase",
       "method": "POST",
       "path": "/api/v1/people/{personId}/erase",
-      "description": "Erase a person for a data-protection request: their personal facts become placeholders and their legacy identifier is removed, the id and the memberships stay. The company of kind naturalPerson that is the same human is erased too. Cannot be undone.",
+      "description": "Erase a person for a data-protection request: their personal facts become placeholders and their legacy identifier is removed, the id and the memberships stay, without their position. The company of kind naturalPerson that is the same human is erased too. Cannot be undone.",
       "permission": "Parties.Erase",
       "tenancy": "tenantScoped",
       "entity": "Person"
@@ -493,7 +533,7 @@
       "name": "parties.company.updated",
       "direction": "publishes",
       "entity": "Company",
-      "description": "A company or one of its addresses was changed."
+      "description": "A company, one of its addresses or one of its further numbers was changed."
     },
     {
       "name": "parties.company.deactivated",

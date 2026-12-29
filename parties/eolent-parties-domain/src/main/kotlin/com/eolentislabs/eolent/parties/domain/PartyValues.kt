@@ -61,6 +61,39 @@ public object PartyText {
         return kept.ifEmpty { null }
     }
 
+    // The VAT prefixes of the member states of the European Union (the ISO code, except EL for Greece) and XI for Northern
+    // Ireland. The upgrade of the data (the migrations V3) holds the same list.
+    private val VAT_PREFIXES =
+        (
+            "AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI"
+        ).split(' ')
+
+    /**
+     * The comparison form of a tax (VAT) number (PRD C6): it always starts with the VAT prefix of a country. A number that
+     * already begins with the prefix of a member state of the European Union or `XI` and has a digit after it (or with
+     * `GB` for a company of the United Kingdom) is its own comparison form; every other one gets the prefix of the
+     * company's country in front. [number] is as stored ([number]). It is never changed by this: it is only what two
+     * companies are compared by. Null without a number.
+     */
+    public fun taxKey(
+        country: String?,
+        number: String?,
+    ): String? {
+        if (number == null) return null
+        val prefix = number.take(2)
+        val prefixed =
+            number.drop(2).any { it in '0'..'9' } &&
+                (prefix in VAT_PREFIXES || (country == "GB" && prefix == "GB"))
+        if (prefixed) return number
+        return (if (country == "GR") "EL" else country.orEmpty()) + number
+    }
+
+    /**
+     * The comparison forms that a searched tax number may stand for, so that a search finds a number with and without its
+     * prefix (PRD C6, K1): the text itself, and the text behind each prefix.
+     */
+    public fun taxSearchKeys(number: String): List<String> = listOf(number) + VAT_PREFIXES.map { it + number } + "GB$number"
+
     /** An e-mail address as it is stored and compared: trimmed and lower case. Null when empty. */
     public fun email(value: String?): String? = if (value.isNullOrBlank()) null else value.trim().lowercase(Locale.ROOT)
 

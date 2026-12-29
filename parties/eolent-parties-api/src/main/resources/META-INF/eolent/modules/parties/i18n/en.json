@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "A company with this registration number already exists in this country.",
-  "Parties.Company.TaxNumberExists.Detail": "A company with this tax number already exists in this country.",
+  "Parties.Company.TaxNumberExists.Detail": "A company with this tax number already exists.",
   "Parties.Company.Erased.Detail": "The company was erased and cannot be changed back.",
+  "Parties.Company.NumberExists.Detail": "A company already has this number.",
+  "Parties.Company.NumberTypeExists.Detail": "The company already has a number of this type for this country.",
+  "Parties.Company.NumberRaced.Detail": "Another request just added this number.",
+  "Parties.Company.NumberTypeRaced.Detail": "Another request just added a number of this type and country to the company.",
+  "Parties.Company.PersonNotActive.Detail": "The person is deactivated and cannot be linked to a company.",
   "Parties.Company.PersonNotFound.Detail": "The person does not exist or was erased.",
   "Parties.Company.PersonAlreadyLinked.Detail": "The person is already linked to another company.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "The primary address cannot be turned off. Make another address primary instead.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "A record with this legacy identifier was erased and is not loaded again.",
   "Parties.Request.Conflict.Detail": "Another request changed the same data at the same moment; repeat the request.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Another request just created a company with this registration number in this country.",
-  "Parties.Company.TaxNumberRaced.Detail": "Another request just created a company with this tax number in this country.",
+  "Parties.Company.TaxNumberRaced.Detail": "Another request just created a company with this tax number.",
   "Parties.Company.PersonLinkRaced.Detail": "Another request just linked this person to a company.",
   "Parties.Person.EmailRaced.Detail": "Another request just created a person with this e-mail address.",
   "Parties.RelationshipName.CodeRaced.Detail": "Another request just created a relationship name with this code."

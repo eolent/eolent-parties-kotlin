@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.parties.api
 import com.eolentislabs.eolent.parties.application.CompanyService
 import com.eolentislabs.eolent.parties.application.CreateAddress
 import com.eolentislabs.eolent.parties.application.CreateCompany
+import com.eolentislabs.eolent.parties.application.CreateCompanyNumber
 import com.eolentislabs.eolent.parties.application.ErasureService
 import com.eolentislabs.eolent.parties.domain.Company
 import com.eolentislabs.eolent.web.api.EolentList
@@ -67,6 +68,25 @@ public data class CompanyResponse(
     val version: String,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val personId: UUID?,
+    val numbers: List<CompanyNumberResponse>,
+)
+
+/** A further registration number, as the API shows it (PRD C8). */
+public data class CompanyNumberResponse(
+    val id: UUID,
+    val type: String,
+    val value: String,
+    val country: String?,
+    val label: String?,
+)
+
+/** The body of `partiesCompanyNumbersUpdate` (JSON Merge Patch). */
+public data class UpdateCompanyNumberBody(
+    val type: String? = null,
+    val value: String? = null,
+    val country: String? = null,
+    val label: String? = null,
 )
 
 /** The body of `partiesCompanyAddressesCreate`: every property of an address is named, a missing one is null and refused by the rules. */
@@ -96,6 +116,7 @@ public data class UpdateCompanyBody(
     val phone: String? = null,
     val language: String? = null,
     val note: String? = null,
+    val personId: UUID? = null,
 )
 
 /** The body of `partiesCompanyAddressesUpdate` (JSON Merge Patch). */
@@ -132,6 +153,10 @@ internal fun show(c: Company) =
         c.version,
         c.createdAt,
         c.updatedAt,
+        c.personId,
+        c.numbers.sortedWith(compareBy({ it.createdAt }, { it.id })).map {
+            CompanyNumberResponse(it.id, it.type, it.value, it.country, it.label)
+        },
     )
 
 /** The company operations of the manifest (`partiesCompan*`). */
@@ -143,15 +168,16 @@ public class CompaniesController(
 ) {
     @GetMapping("/api/v1/companies")
     @EolentOperation("partiesCompaniesList")
-    @EolentList(filters = [ListFilter("status")], sortable = ["createdAt"], defaultSort = "-createdAt", searchable = true)
+    @EolentList(filters = [ListFilter("status"), ListFilter("duplicateTaxNumber")], sortable = ["createdAt"], defaultSort = "-createdAt", searchable = true)
     public fun list(request: ListRequest): ListPage<CompanyResponse> {
         requireNewestFirst(request)
         val deactivated = includeDeactivated(request)
+        val duplicates = duplicateTaxNumber(request)
         request.search?.let { text ->
-            return ListPage(companies.searchCompanies(text, request.limit, deactivated).map(::show), null, null)
+            return ListPage(companies.searchCompanies(text, request.limit, deactivated, duplicates).map(::show), null, null)
         }
-        val total = if (request.includeTotal) companies.count(deactivated) else null
-        val page = companies.list(request.limit, position(request), deactivated)
+        val total = if (request.includeTotal) companies.count(deactivated, duplicates) else null
+        val page = companies.list(request.limit, position(request), deactivated, duplicates)
         return cursors.page(page.items.map(::show), request, page.hasMore, { cursorPosition(it.createdAt, it.id) }, total)
     }
 
@@ -235,6 +261,41 @@ public class CompaniesController(
         response: HttpServletResponse,
     ): CompanyResponse =
         shown(companies.updateAddress(id(companyId), id(addressId), patch) { request.requireIfMatch(it.version) }, response)
+
+    @PostMapping("/api/v1/companies/{companyId}/numbers")
+    @EolentOperation("partiesCompanyNumbersCreate", idempotent = true, ifMatch = true)
+    @ResponseStatus(HttpStatus.CREATED)
+    public fun createNumber(
+        @PathVariable companyId: String,
+        @RequestBody body: CreateCompanyNumber,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ): CompanyResponse {
+        val company = companies.addNumber(id(companyId), body) { request.requireIfMatch(it.version) }
+        response.setHeader("Location", "/api/v1/companies/${company.id}/numbers/${company.numbers.last().id}")
+        return shown(company, response)
+    }
+
+    @PatchMapping("/api/v1/companies/{companyId}/numbers/{numberId}", consumes = ["application/merge-patch+json", "application/json"])
+    @EolentOperation("partiesCompanyNumbersUpdate", ifMatch = true)
+    public fun updateNumber(
+        @PathVariable companyId: String,
+        @PathVariable numberId: String,
+        @SwaggerRequestBody(content = [Content(schema = Schema(implementation = UpdateCompanyNumberBody::class))])
+        @RequestBody patch: Map<String, Any?>,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ): CompanyResponse =
+        shown(companies.updateNumber(id(companyId), id(numberId), patch) { request.requireIfMatch(it.version) }, response)
+
+    @DeleteMapping("/api/v1/companies/{companyId}/numbers/{numberId}")
+    @EolentOperation("partiesCompanyNumbersDelete", ifMatch = true)
+    public fun deleteNumber(
+        @PathVariable companyId: String,
+        @PathVariable numberId: String,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ): CompanyResponse = shown(companies.removeNumber(id(companyId), id(numberId)) { request.requireIfMatch(it.version) }, response)
 
     @DeleteMapping("/api/v1/companies/{companyId}/addresses/{addressId}")
     @EolentOperation("partiesCompanyAddressesDelete", ifMatch = true)
