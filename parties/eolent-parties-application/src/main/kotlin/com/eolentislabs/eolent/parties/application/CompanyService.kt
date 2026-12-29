@@ -50,7 +50,6 @@ public class CompanyService(
                 company.id,
                 null,
                 PartiesAudit.snapshot(company),
-                PartiesAudit.COMPANY_SENSITIVE,
             )
             company
         }
@@ -293,7 +292,6 @@ public class CompanyService(
             company.id,
             before,
             PartiesAudit.snapshot(company),
-            PartiesAudit.COMPANY_SENSITIVE,
         )
     }
 
