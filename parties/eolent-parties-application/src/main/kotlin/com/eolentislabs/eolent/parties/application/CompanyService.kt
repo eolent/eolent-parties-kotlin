@@ -88,8 +88,9 @@ public class CompanyService(
             draft.applyTo(candidate)
             val linked = candidate.personId
             if (linked != null && linked != company.personId) checkPersonLink(company, linked)
-            // C6 checks a change of the number or the country. The holder of a number may rewrite it in another spelling
-            // of the same comparison form, whatever duplicates it still has.
+            // C6 checks a change of the number or the country that leads to a comparison form the company does not hold.
+            // The holder of a number may rewrite it in another spelling; C3 still refuses the exact spelling of another
+            // company of the country.
             val checkTaxKey =
                 (candidate.taxNumber to candidate.country) != (company.taxNumber to company.country) &&
                     candidate.taxKey != null &&
