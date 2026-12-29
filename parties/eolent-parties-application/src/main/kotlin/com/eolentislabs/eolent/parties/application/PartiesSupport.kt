@@ -74,14 +74,20 @@ internal class PartiesAudit(
         id: UUID,
         before: ObjectNode?,
         after: ObjectNode?,
-        sensitive: Collection<String> = emptyList(),
+        sensitive: Collection<String> = SENSITIVE[entity].orEmpty(),
     ) {
         trail?.recordChange(outbox, MODULE, entity, kind, id.toString(), AuditChanges.between(before, after, sensitive))
     }
 
     companion object {
-        val COMPANY_SENSITIVE = listOf("email", "phone", "note")
+        // The `sensitiveProperties` of the module's manifest (PRD D3: the log holds no personal fact of a party).
+        val COMPANY_SENSITIVE = listOf("name", "registrationNumber", "taxNumber", "email", "phone", "note")
         val PERSON_SENSITIVE = listOf("firstName", "lastName", "title", "email", "phone", "note")
+        private val SENSITIVE =
+            mapOf(
+                "CompanyAddress" to listOf("line1", "line2", "city", "postalCode", "region"),
+                "Membership" to listOf("position"),
+            )
 
         private fun node(vararg properties: Pair<String, Any?>): ObjectNode {
             val node = JsonNodeFactory.instance.objectNode()

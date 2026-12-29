@@ -114,6 +114,9 @@
       "tenancy": "tenantScoped",
       "auditing": true,
       "sensitiveProperties": [
+        "name",
+        "registrationNumber",
+        "taxNumber",
         "email",
         "phone",
         "note"
@@ -123,7 +126,14 @@
       "name": "CompanyAddress",
       "description": "An address of a company.",
       "tenancy": "tenantScoped",
-      "auditing": true
+      "auditing": true,
+      "sensitiveProperties": [
+        "line1",
+        "line2",
+        "city",
+        "postalCode",
+        "region"
+      ]
     },
     {
       "name": "Person",
@@ -161,7 +171,10 @@
       "name": "Membership",
       "description": "The link between a person and a company, with a relationship name, a period and the membership it reports to.",
       "tenancy": "tenantScoped",
-      "auditing": true
+      "auditing": true,
+      "sensitiveProperties": [
+        "position"
+      ]
     },
     {
       "name": "LegacyTombstone",

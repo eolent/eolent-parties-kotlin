@@ -1,7 +1,7 @@
 {
   "manifestVersion": "0.2",
   "name": "parties",
-  "version": "0.2.0-alpha.19",
+  "version": "0.2.0-alpha.20",
   "displayName": "Parties",
   "description": "Companies, people and who works where: the shared 'who is the customer, the supplier or the contact' concept that other modules point at by id (PRD docs/prd/parties.md in the hub).",
   "permissions": [
@@ -114,6 +114,9 @@
       "tenancy": "tenantScoped",
       "auditing": true,
       "sensitiveProperties": [
+        "name",
+        "registrationNumber",
+        "taxNumber",
         "email",
         "phone",
         "note"
@@ -123,7 +126,14 @@
       "name": "CompanyAddress",
       "description": "An address of a company.",
       "tenancy": "tenantScoped",
-      "auditing": true
+      "auditing": true,
+      "sensitiveProperties": [
+        "line1",
+        "line2",
+        "city",
+        "postalCode",
+        "region"
+      ]
     },
     {
       "name": "Person",
@@ -161,7 +171,10 @@
       "name": "Membership",
       "description": "The link between a person and a company, with a relationship name, a period and the membership it reports to.",
       "tenancy": "tenantScoped",
-      "auditing": true
+      "auditing": true,
+      "sensitiveProperties": [
+        "position"
+      ]
     },
     {
       "name": "LegacyTombstone",
