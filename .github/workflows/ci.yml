@@ -79,7 +79,7 @@ jobs:
     name: languages
     runs-on: ubuntu-latest
     env:
-      HUB_REF: c2a299d053f7d5e6ebbede9e3d14987575ba1e58
+      HUB_REF: 9212c8e404885cc56d7987121c3aed8db6e7e271
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -99,7 +99,7 @@ jobs:
     name: registry
     runs-on: ubuntu-latest
     env:
-      HUB_REF: c2a299d053f7d5e6ebbede9e3d14987575ba1e58
+      HUB_REF: 9212c8e404885cc56d7987121c3aed8db6e7e271
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7

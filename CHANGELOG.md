@@ -4,6 +4,16 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## 0.2.0-alpha.20
+
+On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.20` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.20`.
+
+- Built and tested on the kernel `0.2.0-alpha.20`; the routes and the description of the module are unchanged. No change of its own since `0.2.0-alpha.19`: released with the kernel at its version (hub ADR 0024).
+- The `HUB_REF` pins of the continuous integration checks moved to the hub commit the kernel `0.2.0-alpha.20` was released with.
+- The comparison with the .NET module moves to the commit of eolent-parties-dotnet at its `0.2.0-alpha.20` release (`dotnet-ref.txt`); the OpenAPI description and the manifest of the .NET module are unchanged, except for the manifest's version.
+
+**Upgrade from `0.2.0-alpha.19`:** a new installation adds `com.eolentislabs.eolent:eolent-parties:0.2.0-alpha.20`; it needs the `0.2.0-alpha.20` kernel. For a build of this repository, nothing changes but the version.
+
 ## 0.2.0-alpha.19
 
 On the shared version line with eolent-kotlin, eolent-dotnet and eolent-react `0.2.0-alpha.19` (hub ADR 0024). Built on the released kernel `0.2.0-alpha.19`.
