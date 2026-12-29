@@ -34,8 +34,7 @@ public class PersonService(
     private val audit = PartiesAudit(audit)
 
     /** Creates a person; refuses a duplicate e-mail, and a namesake unless the caller may confirm and did. */
-    public fun create(request: CreatePerson): Person =
-        PartiesTransactions.run(unit) { outbox -> createIn(outbox, request, ids.next()) }
+    public fun create(request: CreatePerson): Person = PartiesTransactions.run(unit) { outbox -> createIn(outbox, request, ids.next()) }
 
     // The create with an id the caller chose (PRD K6): a record of the current tenant with this id is returned as it is.
     internal fun createWithId(

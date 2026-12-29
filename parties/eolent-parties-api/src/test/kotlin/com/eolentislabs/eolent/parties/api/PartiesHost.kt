@@ -116,6 +116,9 @@ object Principals {
     const val ADMINISTRATOR = "0192f000-0000-7000-8000-00000000000a"
     const val NOBODY = "0192f000-0000-7000-8000-00000000000b"
 
+    /** Holds no permission until a test gives it a role. */
+    const val CLERK = "0192f000-0000-7000-8000-00000000000c"
+
     fun token(
         tokens: OwnTokenIssuer,
         principal: String,

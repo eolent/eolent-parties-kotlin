@@ -4,12 +4,26 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- **A tax number is taken once per tenant, with or without the country prefix** (PRD C6). Companies that shared one before stay; `filter[duplicateTaxNumber]=true` on the list of companies shows them. A search finds a tax number with and without its prefix.
+- **A company can be created linked to a person** (`personId`, PRD C7); the response of a company carries `personId`, and a change takes it too. Linking needs `Parties.People.Read`.
+- **Further registration numbers of a company** (PRD C8): VAT registrations abroad, a domestic tax number, EORI, LEI, GLN, a data box and others, with operations to add, change and remove them. The lookup carries them.
+- **`PartyWriter`**: what another module creates people, companies and memberships with, idempotent by the id it chooses (PRD K5 to K7).
+
+### Changed
+
+- **Erasing a person clears the position of their memberships** (PRD D6), and a position is not written for an erased person afterwards.
+- Linking a company to a person now needs `Parties.People.Read`, on a change too.
+- For code that builds the services itself: `CompanyService` takes a `PersonLinkGuard`, `ErasureService` takes the `MembershipStore`, and an implementation of `CompanyStore` has new members.
+- Deactivating an erased company succeeds and changes nothing, and the audit log records the removal of each address of an erased company (PRD D3), as the .NET module does.
+
 ### Fixed
 
 - **New entries of the audit log no longer hold the personal facts of a party** (PRD D3). An entry now says that a company's name, registration number or tax number, a line, city, postal code or region of an address, or the position of a membership was set or changed (`redacted`), and not its value. It holds for every kind of company. The facts of a person were already kept out.
 - The comparison with the .NET module moves to the commit of eolent-parties-dotnet with the same fix (`dotnet-ref.txt`); the OpenAPI description is unchanged, the manifest adds the sensitive properties.
 
-**Upgrade:** no schema change, and the routes are unchanged. Audit entries written by earlier versions are not changed: the log is append-only, so they keep the values they recorded, also those of records that are erased.
+**Upgrade:** the migration `V3__tax_keys_and_numbers.sql` adds the comparison form of the tax numbers, fills it for the companies that are there in batches of 1,000, adds the table of further numbers and clears the positions of the memberships of people erased before (they get a new version; no event is published). Duplicate tax numbers do not stop it: the oldest company holds each. On MySQL the account that migrates needs `CREATE ROUTINE`, because the migration runs as a procedure. MySQL keeps what a failed migration had done: remove the failed row of version 3 from `eolent_parties_schema_history` (`flyway repair`) and start the application again. The other routes are unchanged. Audit entries written by earlier versions are not changed: the log is append-only, so they keep the values they recorded, also those of records that are erased.
 
 ## 0.2.0-alpha.19
 

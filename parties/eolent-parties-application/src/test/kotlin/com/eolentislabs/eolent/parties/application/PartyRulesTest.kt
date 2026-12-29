@@ -43,7 +43,10 @@ class PartyRulesTest {
         value: String?,
         country: String? = "DE",
         label: String? = null,
-    ) = w.companies.addNumber(company.id, CreateCompanyNumber(type, value, country, label), w.none).numbers.last()
+    ) = w.companies
+        .addNumber(company.id, CreateCompanyNumber(type, value, country, label), w.none)
+        .numbers
+        .last()
 
     @Test
     @Trait("requirement", "C6")
@@ -109,7 +112,14 @@ class PartyRulesTest {
         twin.taxKey = first.taxKey
         twin.taxClaim = null
         company("C", "555")
-        assertEquals(setOf(first.id, twin.id), w.companies.list(10, null, false, true).items.map { it.id }.toSet())
+        assertEquals(
+            setOf(first.id, twin.id),
+            w.companies
+                .list(10, null, false, true)
+                .items
+                .map { it.id }
+                .toSet(),
+        )
         assertEquals(2, w.companies.count(false, true))
         assertEquals(3, w.companies.count(false))
         assertEquals(listOf(twin.id), w.companies.searchCompanies("B", 10, false, true).map { it.id })
@@ -275,7 +285,16 @@ class PartyRulesTest {
         companyId: UUID,
         position: String? = "Director",
     ) = w.memberships.create(
-        CreateMembership(companyId, personId, w.names.seed().first().id, LocalDate.of(2026, 1, 1), position),
+        CreateMembership(
+            companyId,
+            personId,
+            w.names
+                .seed()
+                .first()
+                .id,
+            LocalDate.of(2026, 1, 1),
+            position,
+        ),
     )
 
     @Test
@@ -287,7 +306,16 @@ class PartyRulesTest {
         w.memberships.end(ended.id, EndMembership(LocalDate.of(2026, 1, 31)), w.none)
         val current =
             w.memberships.create(
-                CreateMembership(company.id, person.id, w.names.seed().last().id, LocalDate.of(2026, 1, 1), "Buyer"),
+                CreateMembership(
+                    company.id,
+                    person.id,
+                    w.names
+                        .seed()
+                        .last()
+                        .id,
+                    LocalDate.of(2026, 1, 1),
+                    "Buyer",
+                ),
             )
         val other = membership(w.people.create(CreatePerson("Eva", "Kral")).id, company.id, "Cook")
         val versions = listOf(ended.version, current.version)
@@ -347,6 +375,21 @@ class PartyRulesTest {
             w.writer.createMembership(membershipId, NewMembership(UUID(0, 0), UUID(0, 0), "nothing", LocalDate.of(2000, 1, 1))),
         )
         assertEquals(events, w.events.size)
+    }
+
+    @Test
+    @Trait("requirement", "K7")
+    fun `each create of the writer stands by itself, and a half done sequence is finished by repeating it`() {
+        val person = UUID(3, 1)
+        val membership = NewMembership(UUID(3, 2), person, "contact", LocalDate.of(2026, 1, 1))
+        w.writer.createPerson(person, NewPerson("Eva", "Kral"))
+        // the company does not exist yet: the membership is refused, and the person stays
+        assertFailsWith<ValidationException> { w.writer.createMembership(UUID(3, 3), membership) }
+        assertEquals(1, w.peopleStore.rows.size)
+        w.writer.createPerson(person, NewPerson("Eva", "Kral"))
+        w.writer.createCompany(UUID(3, 2), NewCompany("Acme", "legalEntity"))
+        assertEquals(UUID(3, 3), w.writer.createMembership(UUID(3, 3), membership).id)
+        assertEquals(1, w.peopleStore.rows.size)
     }
 
     @Test

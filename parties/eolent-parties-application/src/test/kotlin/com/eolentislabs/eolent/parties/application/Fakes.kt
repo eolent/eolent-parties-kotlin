@@ -396,6 +396,7 @@ class World(
     val membershipStore = MemoryMemberships(peopleStore)
     val erasureStore = MemoryErasure(peopleStore)
     val hasher = LegacyKeyHasher { type, id -> "h:$type:$id" }
+
     /** Set to make the caller one who may not read people (C7). */
     var mayReadPeople = true
     val linkGuard = PersonLinkGuard { if (!mayReadPeople) throw PlatformException(PlatformErrors.FORBIDDEN) }

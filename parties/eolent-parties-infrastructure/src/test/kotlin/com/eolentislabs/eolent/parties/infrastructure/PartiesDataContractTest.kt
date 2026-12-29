@@ -553,7 +553,12 @@ class PartiesDataContractTest
                     listOf("Parties.Company.NumberExists"),
                     codes { s.companies.addNumber(b.id, CreateCompanyNumber("lei", "l 1"), {}) },
                 )
-                assertEquals(3, s.companies.getRequired(a.id).numbers.size)
+                assertEquals(
+                    3,
+                    s.companies
+                        .getRequired(a.id)
+                        .numbers.size,
+                )
             }
         }
 
@@ -593,7 +598,11 @@ class PartiesDataContractTest
                 val c = company()
                 s.companies.addNumber(c.id, CreateCompanyNumber("tax", "1", "DE"), {})
                 s.companies.addNumber(c.id, CreateCompanyNumber("eori", "2", "DE"), {})
-                val (tax, eori) = s.companies.getRequired(c.id).numbers.map { it.id }
+                val (tax, eori) =
+                    s.companies
+                        .getRequired(c.id)
+                        .numbers
+                        .map { it.id }
                 s.companies.updateNumber(c.id, tax, mapOf("value" to "9", "country" to "AT"), {})
                 assertEquals(
                     "tax:AT",
@@ -604,7 +613,12 @@ class PartiesDataContractTest
                         .uniqueScope,
                 )
                 s.companies.removeNumber(c.id, eori, {})
-                assertEquals(1, s.companies.getRequired(c.id).numbers.size)
+                assertEquals(
+                    1,
+                    s.companies
+                        .getRequired(c.id)
+                        .numbers.size,
+                )
                 s.erasure.eraseCompany(c.id) {}
                 assertEquals(0, jdbc.queryForObject("select count(*) from parties_company_number", Int::class.java))
             }
@@ -660,5 +674,4 @@ class PartiesDataContractTest
             }
             assertEquals(ROUNDS, inA { s.companies.count(true) }.toInt())
         }
-
     }

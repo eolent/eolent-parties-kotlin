@@ -63,9 +63,22 @@ class PartiesUpgradeTest {
     private fun oldRows(): List<Old> {
         val special =
             listOf(
-                "CZ" to "12345678", "CZ" to "CZ12345678", "SK" to "CZ12345678", "GR" to "123", "GR" to "EL123", "GB" to "GB999",
-                "GB" to "XI999", "GB" to "999", "ES" to "ESX1234567R", "ES" to "X1234567R", "NL" to "NL123456789B01",
-                "CZ" to "SKABC", "CH" to "123", "CZ" to "CZ1", "CZ" to "XI5", "CZ" to "GB7",
+                "CZ" to "12345678",
+                "CZ" to "CZ12345678",
+                "SK" to "CZ12345678",
+                "GR" to "123",
+                "GR" to "EL123",
+                "GB" to "GB999",
+                "GB" to "XI999",
+                "GB" to "999",
+                "ES" to "ESX1234567R",
+                "ES" to "X1234567R",
+                "NL" to "NL123456789B01",
+                "CZ" to "SKABC",
+                "CH" to "123",
+                "CZ" to "CZ1",
+                "CZ" to "XI5",
+                "CZ" to "GB7",
             )
         val rows = mutableListOf<Old>()
         special.forEachIndexed { i, (country, number) ->

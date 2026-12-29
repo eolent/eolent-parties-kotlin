@@ -168,7 +168,12 @@ public class CompaniesController(
 ) {
     @GetMapping("/api/v1/companies")
     @EolentOperation("partiesCompaniesList")
-    @EolentList(filters = [ListFilter("status"), ListFilter("duplicateTaxNumber")], sortable = ["createdAt"], defaultSort = "-createdAt", searchable = true)
+    @EolentList(
+        filters = [ListFilter("status"), ListFilter("duplicateTaxNumber")],
+        sortable = ["createdAt"],
+        defaultSort = "-createdAt",
+        searchable = true,
+    )
     public fun list(request: ListRequest): ListPage<CompanyResponse> {
         requireNewestFirst(request)
         val deactivated = includeDeactivated(request)
@@ -285,8 +290,7 @@ public class CompaniesController(
         @RequestBody patch: Map<String, Any?>,
         request: HttpServletRequest,
         response: HttpServletResponse,
-    ): CompanyResponse =
-        shown(companies.updateNumber(id(companyId), id(numberId), patch) { request.requireIfMatch(it.version) }, response)
+    ): CompanyResponse = shown(companies.updateNumber(id(companyId), id(numberId), patch) { request.requireIfMatch(it.version) }, response)
 
     @DeleteMapping("/api/v1/companies/{companyId}/numbers/{numberId}")
     @EolentOperation("partiesCompanyNumbersDelete", ifMatch = true)
