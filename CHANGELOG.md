@@ -6,7 +6,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Fixed
 
-- **The audit log no longer holds the personal facts of a party** (PRD D3). An entry now says that a company's name, registration number or tax number, a line, city, postal code or region of an address, or the position of a membership was set or changed (`redacted`), and not its value. It holds for every kind of company. The facts of a person were already kept out.
+- **New entries of the audit log no longer hold the personal facts of a party** (PRD D3). An entry now says that a company's name, registration number or tax number, a line, city, postal code or region of an address, or the position of a membership was set or changed (`redacted`), and not its value. It holds for every kind of company. The facts of a person were already kept out.
 - The comparison with the .NET module moves to the commit of eolent-parties-dotnet with the same fix (`dotnet-ref.txt`); the OpenAPI description is unchanged, the manifest adds the sensitive properties.
 
 **Upgrade:** no schema change, and the routes are unchanged. Audit entries written by earlier versions are not changed: the log is append-only, so they keep the values they recorded, also those of records that are erased.

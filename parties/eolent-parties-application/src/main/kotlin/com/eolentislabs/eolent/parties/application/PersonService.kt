@@ -46,7 +46,7 @@ public class PersonService(
             store.add(person)
             checkNamesakes(person, request.confirmDistinct)
             outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
-            audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person), PartiesAudit.PERSON_SENSITIVE)
+            audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person))
             person
         }
 
@@ -181,7 +181,7 @@ public class PersonService(
         person.version = newVersion()
         store.save(person)
         outbox.publish(type, PersonEventData(person.id), person.id.toString())
-        audit.change(outbox, "Person", AuditKind.UPDATE, person.id, before, PartiesAudit.snapshot(person), PartiesAudit.PERSON_SENSITIVE)
+        audit.change(outbox, "Person", AuditKind.UPDATE, person.id, before, PartiesAudit.snapshot(person))
     }
 
     public companion object {

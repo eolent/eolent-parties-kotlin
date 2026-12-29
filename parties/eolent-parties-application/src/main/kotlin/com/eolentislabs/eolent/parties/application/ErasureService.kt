@@ -86,7 +86,6 @@ public class ErasureService(
                 company.id,
                 before,
                 PartiesAudit.snapshot(company),
-                PartiesAudit.COMPANY_SENSITIVE,
             )
         }
         if (person != null && !person.isErased) {
@@ -114,7 +113,6 @@ public class ErasureService(
                 person.id,
                 before,
                 PartiesAudit.snapshot(person),
-                PartiesAudit.PERSON_SENSITIVE,
             )
         }
         if (company != null && company.isErased && company.personId != null && person != null && person.isErased) {
