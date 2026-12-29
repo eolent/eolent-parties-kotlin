@@ -17,6 +17,8 @@ import jakarta.persistence.EntityManager
 import org.springframework.boot.SpringBootConfiguration
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.testcontainers.containers.JdbcDatabaseContainer
 import org.testcontainers.mysql.MySQLContainer
@@ -95,6 +97,15 @@ object PartiesDatabase {
                 else -> error("Unknown database image $image")
             }
         db.also { it.start() }
+    }
+
+    /** An empty database of its own beside the one of the other tests, as a connection of an administrator. */
+    fun fresh(name: String): DriverManagerDataSource {
+        val user = if (isMySql) "root" else container.username
+        val admin = DriverManagerDataSource(container.jdbcUrl, user, container.password)
+        JdbcTemplate(admin).execute("create database $name")
+        val url = container.jdbcUrl.replace("/${container.databaseName}", "/$name")
+        return DriverManagerDataSource(url, user, container.password)
     }
 
     fun register(registry: DynamicPropertyRegistry) {
