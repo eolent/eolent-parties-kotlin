@@ -206,13 +206,17 @@ class PartiesRacesDataTest
         @Trait("requirement", "X3")
         @Trait("requirement", "M6")
         fun `a manager ended while a report is added under them leaves no orphan`() {
-            repeat(ROUNDS) { i ->
+            repeat(4 * ROUNDS) { i ->
                 val (company, role, person) =
                     inA { Triple(company("M6 $i").id, employee(), s.people.create(CreatePerson("Under", "R$i")).id) }
                 val boss = inA { join(company, s.people.create(CreatePerson("Boss", "B$i")).id, role).id }
                 assertAtMostOne(
                     race(
-                        { s.memberships.end(boss, EndMembership(LocalDate.parse("2026-06-30"))) {} },
+                        {
+                            // The create reads more before it comes to the manager: later and later ends meet it there.
+                            Thread.sleep(i.toLong())
+                            s.memberships.end(boss, EndMembership(LocalDate.parse("2026-06-30"))) {}
+                        },
                         {
                             s.memberships.create(
                                 CreateMembership(company, person, role, LocalDate.parse("2026-01-01"), reportsToMembershipId = boss),
