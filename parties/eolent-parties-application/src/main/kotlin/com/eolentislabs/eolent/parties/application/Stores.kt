@@ -237,7 +237,8 @@ public interface ErasureStore : UnitStore {
         keyHash: String,
     ): Boolean
 
-    public fun removePairsOf(personId: UUID)
+    /** Removes the pairs that hold this person, in either place, and returns how many rows that were (PRD D3). */
+    public fun removePairsOf(personId: UUID): Int
 }
 
 /** Legacy identifiers by entity type (PRD G1). */

@@ -77,9 +77,30 @@ class AuditApiTest
             }
         }
 
+        @Test
+        fun `an erasure writes a delete entry for each row of a pair it removes`() {
+            val name = mapOf("firstName" to "Bertil", "lastName" to "Oakenshaw")
+            val first = ok(admin.post("/api/v1/people", name))
+            repeat(2) { ok(admin.post("/api/v1/people", name + ("confirmDistinct" to true))) }
+            val before = pairRemovals().size
+
+            ok(admin.post("/api/v1/people/${first.id()}/erase", etag = first.etag))
+
+            // The first person was in a pair with each of the two others, and a pair has two rows. The pair of the others stays.
+            val removals = pairRemovals()
+            assertEquals(before + 4, removals.size)
+            for (entry in removals) {
+                assertTrue(entry.get("resource").get("id")?.isNull != false, "A pair names no single resource: $entry")
+                assertTrue(entry.get("changes")?.isEmpty != false, "A delete has no change set: $entry")
+                assertTrue("Bertil" !in entry.toString() && "Oakenshaw" !in entry.toString(), "No name: $entry")
+            }
+        }
+
+        private fun pairRemovals(): List<JsonNode> = entries().filter { it.matches("Parties.PersonDistinctPair", "delete") }
+
         private fun pairEntries(vararg people: String): List<JsonNode> =
             entries().filter {
-                it.get("resource").get("type").asString() == "Parties.PersonDistinctPair" && it.value("personAId") in people
+                it.matches("Parties.PersonDistinctPair", "create") && it.value("personAId") in people
             }
 
         private fun JsonNode.value(property: String): String =

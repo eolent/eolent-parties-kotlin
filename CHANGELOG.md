@@ -15,12 +15,13 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 - **Erasing a person clears the position of their memberships** (PRD D6), and a position is not written for an erased person afterwards.
 - Linking a company to a person now needs `Parties.People.Read`, on a change too.
+- For code that implements the stores itself: `ErasureStore.removePairsOf` returns the number of rows it removed.
 - For code that builds the services itself: `CompanyService` takes a `PersonLinkGuard`, `ErasureService` takes the `MembershipStore`, and an implementation of `CompanyStore` has new members.
 - Deactivating an erased company succeeds and changes nothing, and the audit log records the removal of each address of an erased company (PRD D3), as the .NET module does.
 
 ### Fixed
 
-- **The confirmation that two people with the same name are different humans is written to the audit log** (PRD P3): one entry of `Parties.PersonDistinctPair` for each of the two rows of the pair, with the two ids, who confirmed it and when, as the .NET module writes it. It was stored but not logged. Pairs confirmed before are not added to the log.
+- **The confirmation that two people with the same name are different humans is written to the audit log** (PRD P3): one entry of `Parties.PersonDistinctPair` for each of the two rows of the pair, with the two ids, who confirmed it and when, as the .NET module writes it. It was stored but not logged. Pairs confirmed before are not added to the log. An erasure that removes rows of a pair writes a delete entry for each.
 - **New entries of the audit log no longer hold the personal facts of a party** (PRD D3). An entry now says that a company's name, registration number or tax number, a line, city, postal code or region of an address, or the position of a membership was set or changed (`redacted`), and not its value. It holds for every kind of company. The facts of a person were already kept out.
 - The comparison with the .NET module moves to the commit of eolent-parties-dotnet with the same fix (`dotnet-ref.txt`); the OpenAPI description is unchanged, the manifest adds the sensitive properties.
 

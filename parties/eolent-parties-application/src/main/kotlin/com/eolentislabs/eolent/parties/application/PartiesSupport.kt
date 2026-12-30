@@ -92,6 +92,12 @@ internal class PartiesAudit(
         trail?.recordChange(outbox, MODULE, "PersonDistinctPair", AuditKind.CREATE, null, AuditChanges.between(null, snapshot(pair)))
     }
 
+    // The entry of a removed row of a pair: as for every delete it has no changes, and with a key of two people it names no
+    // resource, so it says that a confirmation was removed, when and by whom.
+    fun pairRemoved(outbox: Outbox) {
+        trail?.recordChange(outbox, MODULE, "PersonDistinctPair", AuditKind.DELETE, null)
+    }
+
     companion object {
         // The `sensitiveProperties` of the module's manifest (PRD D3: the log holds no personal fact of a party); a test compares them.
         val SENSITIVE =
