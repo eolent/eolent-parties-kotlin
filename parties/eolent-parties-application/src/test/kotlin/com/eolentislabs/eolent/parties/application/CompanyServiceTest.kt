@@ -114,6 +114,7 @@ class CompanyServiceTest {
     }
 
     @Test
+    @Trait("requirement", "D1")
     fun `deactivate and reactivate are repeatable, an erased company stays erased`() {
         val company = acme()
         w.companies.deactivate(company.id, w.none)
@@ -180,6 +181,7 @@ class CompanyServiceTest {
     }
 
     @Test
+    @Trait("requirement", "C4")
     fun `a company of kind naturalPerson links to one active person, once`() {
         val person = w.people.create(CreatePerson("Jan", "Novak"))
         val a = w.companies.create(CreateCompany("Jan Novak", "naturalPerson"))
@@ -214,6 +216,9 @@ class CompanyServiceTest {
     }
 
     @Test
+    @Trait("requirement", "K1")
+    @Trait("requirement", "K2")
+    @Trait("requirement", "K4")
     fun `the lookup shows the primary address first and no personal facts`() {
         val company = acme()
         w.companies.addAddress(company.id, CreateAddress("postal", "A", city = "X", country = "CZ"), w.none)

@@ -125,6 +125,10 @@ object Principals {
     /** May create and import people once a test gives it the role, and may not confirm namesakes. */
     const val PEOPLE_IMPORTER = "0192f000-0000-7000-8000-00000000000e"
 
+    /** Host principals: the one that may run a migration, and one that holds another host permission only. */
+    const val MIGRATOR = "0192f000-0000-7000-8000-0000000000f1"
+    const val HOST_WITHOUT_IT = "0192f000-0000-7000-8000-0000000000f2"
+
     fun token(
         tokens: OwnTokenIssuer,
         principal: String,

@@ -1,5 +1,10 @@
 package com.eolentislabs.eolent.parties.api
 
+import com.eolentislabs.eolent.kernel.errors.PlatformException
+import com.eolentislabs.eolent.kernel.security.Caller
+import com.eolentislabs.eolent.kernel.security.PrincipalKind
+import com.eolentislabs.eolent.kernel.tenancy.TenantContext
+import com.eolentislabs.eolent.parties.contracts.PartiesMigration
 import com.eolentislabs.eolent.web.platform.OwnTokenIssuer
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient
@@ -7,8 +12,10 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -21,6 +28,7 @@ class PartiesApiTest
     constructor(
         client: RestTestClient,
         tokens: OwnTokenIssuer,
+        private val migration: PartiesMigration,
     ) {
         private val admin = PrincipalCaller(client, Principals.token(tokens, Principals.ADMINISTRATOR))
         private val nobody = PrincipalCaller(client, Principals.token(tokens, Principals.NOBODY))
@@ -229,6 +237,7 @@ class PartiesApiTest
         }
 
         @Test
+        @Trait("requirement", "D2")
         fun `the answers of a change to a person show the same links as the person itself`() {
             val hana = person("Hana", "Modra${unique()}")
             val c = company()
@@ -261,6 +270,7 @@ class PartiesApiTest
         }
 
         @Test
+        @Trait("requirement", "P2")
         fun `a person in the list and in a search shows the companies they are in today and the company that is the same human`() {
             val marie = person("Marie", "Zeleny${unique()}")
             val alone = person("Karel", "Novy${unique()}")
@@ -343,6 +353,86 @@ class PartiesApiTest
             assertEquals(false, deactivated.body["isActive"])
             assertTrue(admin.get("/api/v1/relationship-names").items.none { it["id"] == created.id() })
             assertTrue(admin.get("/api/v1/relationship-names?includeDeactivated=true").items.any { it["id"] == created.id() })
+        }
+
+        @Test
+        @Trait("requirement", "X2")
+        fun `a create and an erasure repeated with the same key are done once`() {
+            fun post(
+                uri: String,
+                body: Any?,
+                etag: String? = null,
+                key: String = unique(),
+            ): Pair<Answer, Answer> {
+                val headers = mapOf("Idempotency-Key" to key)
+                return admin.call("POST", uri, body, etag, headers = headers) to
+                    admin.call("POST", uri, body, etag, headers = headers)
+            }
+
+            fun once(
+                pair: Pair<Answer, Answer>,
+                status: Int,
+            ): Answer {
+                val (first, again) = pair
+                assertEquals(status, first.status, "${first.body}")
+                assertEquals(status, again.status, "${again.body}")
+                assertEquals(first.body, again.body)
+                return first
+            }
+
+            val name = "Once ${unique()}"
+            val company = once(post("/api/v1/companies", mapOf("name" to name, "kind" to "legalEntity")), 201)
+            val jan = once(post("/api/v1/people", mapOf("firstName" to "Once", "lastName" to "Person${unique()}")), 201)
+            val code = "once-${unique().replace("-", "").takeLast(10)}"
+            val role = once(post("/api/v1/relationship-names", mapOf("code" to code, "texts" to mapOf("en" to "Once"))), 201)
+            val membership =
+                mapOf(
+                    "companyId" to company.id(),
+                    "personId" to jan.id(),
+                    "relationshipNameId" to role.id(),
+                    "validFrom" to "2020-01-01",
+                )
+            once(post("/api/v1/memberships", membership), 201)
+            assertEquals(1, admin.get("/api/v1/memberships?filter[companyId]=${company.id()}").items.size)
+            assertEquals(1, admin.get("/api/v1/companies?q=$name").items.size)
+
+            // The repeat carries the version the first call replaced: it is answered as the first, not refused as stale.
+            val erasedPerson = once(post("/api/v1/people/${jan.id()}/erase", null, jan.etag), 200)
+            assertEquals(true, erasedPerson.body["isErased"])
+            val erasedCompany = once(post("/api/v1/companies/${company.id()}/erase", null, company.etag), 200)
+            assertEquals(true, erasedCompany.body["isErased"])
+        }
+
+        @Test
+        @Trait("requirement", "K3")
+        fun `the migration side needs the host permission, which no tenant role can hold`() {
+            val id = UUID.fromString(company().id())
+            val tenant = UUID.fromString(Principals.TENANT)
+
+            fun <T> asCaller(
+                kind: PrincipalKind,
+                principal: String,
+                block: () -> T,
+            ): T = TenantContext.run(tenant, Caller(kind, UUID.fromString(principal), tenant.takeIf { kind != PrincipalKind.HOST }), block)
+
+            val legacy = "erp:${unique()}"
+            // The tenant administrator holds every tenant permission, and this one is not a tenant permission.
+            for ((kind, principal) in listOf(
+                PrincipalKind.USER to Principals.ADMINISTRATOR,
+                PrincipalKind.HOST to Principals.HOST_WITHOUT_IT,
+            )) {
+                assertFailsWith<PlatformException> { asCaller(kind, principal) { migration.resolve("company", legacy) } }
+                assertFailsWith<PlatformException> { asCaller(kind, principal) { migration.attachLegacyId("company", id, legacy) } }
+            }
+            asCaller(PrincipalKind.HOST, Principals.MIGRATOR) {
+                migration.attachLegacyId("company", id, legacy)
+                assertEquals(id, migration.resolve("company", legacy).id)
+            }
+            val role = admin.post("/api/v1/roles", mapOf("name" to "Migration ${unique()}"))
+            assertEquals(201, role.status, "${role.body}")
+            val granted =
+                admin.post("/api/v1/roles/${role.id()}/grants", mapOf("permissions" to listOf("Parties.Migration.Resolve")))
+            assertEquals(400, granted.status, "${granted.body}")
         }
 
         @Test

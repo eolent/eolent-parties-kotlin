@@ -122,6 +122,7 @@ class RaceTest {
     private fun codes(block: () -> Unit) = assertFailsWith<ValidationException> { block() }.items.map { it.code.value }
 
     @Test
+    @Trait("requirement", "X4")
     fun `a raced unique index is repeated, then answered with the message of its rule`() {
         var attempts = 0
         val unit =

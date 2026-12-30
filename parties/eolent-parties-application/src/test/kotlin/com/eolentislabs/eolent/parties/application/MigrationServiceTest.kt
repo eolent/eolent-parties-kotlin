@@ -51,6 +51,8 @@ class MigrationServiceTest {
     private val migration = MigrationService(legacy, w.erasureStore, w.hasher, { }, w.unit)
 
     @Test
+    @Trait("requirement", "G1")
+    @Trait("requirement", "G2")
     fun `an identifier is attached once and resolves`() {
         val person = w.people.create(CreatePerson("Jan", "Nowak"))
         assertEquals(LegacyResolution.NOT_FOUND, migration.resolve("person", "A1"))
@@ -67,6 +69,7 @@ class MigrationServiceTest {
     }
 
     @Test
+    @Trait("requirement", "G3")
     fun `an erased record is reported, never attached again`() {
         val person = w.people.create(CreatePerson("Jan", "Nowak"))
         w.peopleStore.find(person.id)!!.legacyId = "A1"

@@ -43,6 +43,7 @@ class MembershipServiceTest {
     private fun codes(block: () -> Unit): List<String> = assertFailsWith<ValidationException> { block() }.items.map { it.code.value }
 
     @Test
+    @Trait("requirement", "R2")
     fun `the starting set is added once, by the first write or by the call`() {
         link()
         assertEquals(listOf("accountant", "contact", "director", "employee", "owner"), w.names.list(false).map { it.code })
@@ -57,6 +58,7 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "M2")
     fun `memberships of the same person and role must not overlap`() {
         link(from = "2026-01-01", to = "2026-06-30")
         assertEquals(listOf("Parties.Membership.Overlaps"), codes { link(from = "2026-06-30") })
@@ -68,6 +70,7 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "M2a")
     fun `a namesake cannot hold the same role at the same time unless confirmed different`() {
         link()
         val other = w.people.create(CreatePerson("Jan", "Nowak", confirmDistinct = true))
@@ -83,6 +86,7 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "M1")
     fun `a company, a person and a name must exist and be active`() {
         val deactivated = w.companies.create(CreateCompany("Old", "legalEntity")).also { w.companies.deactivate(it.id, w.none) }
         assertEquals(
@@ -109,6 +113,9 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "M3")
+    @Trait("requirement", "M4")
+    @Trait("requirement", "M5")
     fun `the manager is in the same company and the tree has no cycle`() {
         val boss = link()
         val eva = w.people.create(CreatePerson("Eva", "Kral"))
@@ -148,6 +155,7 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "M6")
     fun `a membership with subordinates in force cannot end, and can be reopened`() {
         val boss = link()
         val eva = w.people.create(CreatePerson("Eva", "Kral"))
@@ -173,6 +181,23 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "D2")
+    fun `deactivating a company or a person leaves the memberships as they are`() {
+        val membership = link()
+        val version = membership.version
+
+        w.companies.deactivate(company.id, w.none)
+        w.people.deactivate(jan.id, w.none)
+
+        val kept = w.memberships.getRequired(membership.id)
+        assertEquals(null, kept.validTo)
+        assertEquals(version, kept.version)
+        assertEquals(listOf(membership.id), w.memberships.hierarchy(company.id, day, false).map { it.id })
+        assertEquals(listOf(membership.id), w.memberships.getForPerson(jan.id, day).map { it.id })
+    }
+
+    @Test
+    @Trait("requirement", "M7")
     fun `reads show what is in force on a day, or the history`() {
         val past = link(from = "2025-01-01", to = "2025-12-31")
         val current = link(from = "2026-01-01")
@@ -182,6 +207,7 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "R1")
     fun `relationship names have unique codes, texts per language and can be deactivated`() {
         val name = w.names.create(CreateRelationshipName("partner", mapOf("EN" to "Partner")))
         assertEquals(mapOf("en" to "Partner"), name.texts)

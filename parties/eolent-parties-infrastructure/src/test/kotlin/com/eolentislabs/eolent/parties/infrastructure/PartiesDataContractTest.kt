@@ -108,6 +108,7 @@ class PartiesDataContractTest
             }
 
         @Test
+        @Trait("requirement", "C5")
         fun `a tenant sees only its own rows, and no tenant is an error`() {
             val id = inA { company().id }
             assertEquals(
@@ -509,6 +510,7 @@ class PartiesDataContractTest
         }
 
         @Test
+        @Trait("requirement", "X3")
         @Trait("requirement", "C6")
         @Trait("requirement", "C8")
         fun `a vat number and the same tax number at once, only one is kept`() {
