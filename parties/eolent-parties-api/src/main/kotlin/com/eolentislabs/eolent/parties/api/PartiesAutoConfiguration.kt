@@ -8,6 +8,7 @@ import com.eolentislabs.eolent.kernel.audit.AuditTrail
 import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.PlatformException
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
+import com.eolentislabs.eolent.kernel.loading.LoadErasure
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
 import com.eolentislabs.eolent.parties.application.CompanyService
@@ -193,6 +194,7 @@ public class PartiesAutoConfiguration {
         unit: UnitOfWork,
         clock: ObjectProvider<Clock>,
         audit: ObjectProvider<AuditTrail>,
+        loads: ObjectProvider<LoadErasure>,
     ): ErasureService =
         ErasureService(
             stores.companies,
@@ -205,6 +207,7 @@ public class PartiesAutoConfiguration {
             },
             stores.memberships,
             audit.ifAvailable,
+            loads.ifAvailable,
         )
 
     /** What other modules create parties with (PRD K5 to K7). */

@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.parties.application
 
 import com.eolentislabs.eolent.kernel.audit.AuditKind
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
+import com.eolentislabs.eolent.kernel.loading.LoadErasure
 import com.eolentislabs.eolent.kernel.outbox.Outbox
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.parties.domain.Company
@@ -31,6 +32,8 @@ public class ErasureService(
     private val clock: Clock,
     private val memberships: MembershipStore,
     audit: AuditTrail? = null,
+    /** Keeps what a load wrote from coming back; null in an application without the kernel's load tables. */
+    private val loads: LoadErasure? = null,
 ) {
     private val audit = PartiesAudit(audit)
 
@@ -76,6 +79,7 @@ public class ErasureService(
             company.language = null
             company.note = null
             company.legacyId = null
+            forgetLoaded(company)
             // Each removed address and number is in the log as a delete, without its values (PRD D3).
             company.addresses.forEach {
                 audit.change(outbox, "CompanyAddress", AuditKind.DELETE, it.id, PartiesAudit.snapshot(it), null)
@@ -110,6 +114,7 @@ public class ErasureService(
             person.language = null
             person.note = null
             person.legacyId = null
+            forgetLoaded("Parties.Person", person.id)
             person.nameKey = "erased-" + person.id.toString().replace("-", "")
             person.status = PartyStatuses.DEACTIVATED
             person.erasedAt = now
@@ -154,6 +159,19 @@ public class ErasureService(
             )
             audit.change(outbox, "Membership", AuditKind.UPDATE, membership.id, before, PartiesAudit.snapshot(membership))
         }
+    }
+
+    // What a load wrote from an old record is never loaded again after its erasure (hub spec/load.md section 9.3).
+    private fun forgetLoaded(
+        entity: String,
+        id: UUID,
+    ) {
+        loads?.forget(entity, id)
+    }
+
+    private fun forgetLoaded(company: Company) {
+        forgetLoaded("Parties.Company", company.id)
+        company.addresses.forEach { forgetLoaded("Parties.CompanyAddress", it.id) }
     }
 
     private fun tombstone(

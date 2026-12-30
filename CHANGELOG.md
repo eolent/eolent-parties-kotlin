@@ -6,6 +6,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Added
 
+- **Loading an old system** (hub `spec/load.md`): the new artifact `eolent-parties-load` has the writers of companies, further addresses, people, relationship names and memberships; a load program imports `PartiesLoadConfiguration`. What the database cannot hold is refused; a rule it does not enforce is marked and the row is loaded as it is; an erased legacy id is never loaded again, and erasing a loaded record tells the load (`ErasureService` takes a `LoadErasure`). No route, no event and no migration of this module. It needs a kernel with `eolent-kernel-load`.
 - **A tax number is taken once per tenant, with or without the country prefix** (PRD C6). Companies that shared one before stay; `filter[duplicateTaxNumber]=true` on the list of companies shows them. A search finds a tax number with and without its prefix.
 - **A company can be created linked to a person** (`personId`, PRD C7); the response of a company carries `personId`, and a change takes it too. Linking needs `Parties.People.Read`.
 - **Further registration numbers of a company** (PRD C8): VAT registrations abroad, a domestic tax number, EORI, LEI, GLN, a data box and others, with operations to add, change and remove them. The lookup carries them.

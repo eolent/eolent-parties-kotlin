@@ -10,6 +10,8 @@ It builds on the released artifacts of [eolent-kotlin](https://github.com/eolent
 
 Alpha, in development. Nothing is released or published yet. The plan is eolent-kotlin's [`docs/plans/parties-kotlin.md`](https://github.com/eolent/eolent-kotlin/blob/main/docs/plans/parties-kotlin.md).
 
+`eolent-parties-load` writes an old system's records into the module (hub `spec/load.md`): a load program imports `PartiesLoadConfiguration`; a web application never depends on it.
+
 ## Build
 
 JDK 25 and Docker (the data tests start PostgreSQL and MySQL with Testcontainers).

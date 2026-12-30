@@ -672,6 +672,10 @@ internal class JpaMembershipStore(
         m: Membership,
         row: MembershipRow,
     ) {
+        // The company, person and name of a membership do not change in the application; a load follows its old row.
+        row.companyId = m.companyId
+        row.personId = m.personId
+        row.relationshipNameId = m.relationshipNameId
         row.position = m.position
         row.validFrom = m.validFrom
         row.validTo = m.validTo

@@ -15,6 +15,7 @@ settings.gradle.kts, build.gradle.kts, gradle.properties   the version of every 
 gradle/libs.versions.toml     every dependency version, only here (eolent-kernel: the kernel release this builds on)
 build-logic/                  the shared Gradle plugins (explicit API, warnings as errors, ktlint, detekt, publication)
 parties/eolent-parties-domain, -contracts, -application, -infrastructure, -api, eolent-parties   the module's layers and its artifact
+parties/eolent-parties-load   the writers for a load program (hub spec/load.md); never a dependency of a web application
 ```
 
 Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
