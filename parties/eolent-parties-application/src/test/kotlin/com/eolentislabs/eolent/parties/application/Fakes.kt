@@ -232,6 +232,9 @@ class MemoryPeople(
             .take(limit)
     }
 
+    override fun findByEmails(emails: Collection<String>): List<Pair<String, UUID>> =
+        rows.values.mapNotNull { person -> person.email?.takeIf { it in emails }?.let { it to person.id } }
+
     override fun findByEmail(
         email: String,
         except: UUID?,

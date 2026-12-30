@@ -174,8 +174,9 @@ public class MembershipService(
             if (end == null || end < membership.validFrom) Refusals.invalid("validTo")
             val staying = store.subordinatesOf(membership.id).filter { it.validTo == null || it.validTo!! > end }
             if (staying.isNotEmpty()) {
-                // The ids of the subordinates are named by the message (a kernel gap: no item arguments yet).
-                Refusals.refuse("Parties.Membership.HasCurrentSubordinates", "validTo")
+                val item = Refusals.item("Parties.Membership.HasCurrentSubordinates", "validTo")
+                val ids = staying.joinToString { it.id.toString() }
+                throw ValidationException(listOf(item.copy(arguments = mapOf("subordinateIds" to ids))))
             }
             val before = PartiesAudit.snapshot(membership)
             membership.validTo = end

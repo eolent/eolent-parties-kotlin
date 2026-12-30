@@ -119,6 +119,12 @@ object Principals {
     /** Holds no permission until a test gives it a role. */
     const val CLERK = "0192f000-0000-7000-8000-00000000000c"
 
+    /** May create and import companies once a test gives it the role, and may not read people. */
+    const val COMPANY_IMPORTER = "0192f000-0000-7000-8000-00000000000d"
+
+    /** May create and import people once a test gives it the role, and may not confirm namesakes. */
+    const val PEOPLE_IMPORTER = "0192f000-0000-7000-8000-00000000000e"
+
     fun token(
         tokens: OwnTokenIssuer,
         principal: String,

@@ -6,6 +6,9 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Added
 
+- **Import of companies and people** (PRD IM1; hub `spec/import.md`): `POST /api/v1/companies/actions/import` (`Parties.Companies.Import`) and `POST /api/v1/people/actions/import` (`Parties.People.Import`), each with the permission of the create. A row is the body of a create and is made by the same rules, also between two rows of one request; `dryRun` checks and writes nothing. A company that exists with the same registration number in its country, and a person with the same e-mail address, is skipped. A company names its person as `person`, the e-mail address. Further addresses, further numbers and memberships cannot be imported. No migration.
+- **One address on a create of a company** (PRD C2): `POST /api/v1/companies`, and so a row of the import, takes `addressLine1`, `addressLine2`, `addressCity`, `addressPostalCode`, `addressRegion` and `addressCountry`. When any is filled the company gets that address as its primary registered office, in the same transaction; a refusal names the field (`/addressCountry`). No migration.
+- **A refusal that names a record says which**: the `detail` of a duplicate registration, tax or further number, a company already linked to a person, a duplicate e-mail or name, an overlapping membership, a relationship name code and a legacy identifier gives the id of the record, and the refusal to end a membership with subordinates their ids, as in the .NET module.
 - **A tax number is taken once per tenant, with or without the country prefix** (PRD C6). Companies that shared one before stay; `filter[duplicateTaxNumber]=true` on the list of companies shows them. A search finds a tax number with and without its prefix.
 - **A company can be created linked to a person** (`personId`, PRD C7); the response of a company carries `personId`, and a change takes it too. Linking needs `Parties.People.Read`.
 - **Further registration numbers of a company** (PRD C8): VAT registrations abroad, a domestic tax number, EORI, LEI, GLN, a data box and others, with operations to add, change and remove them. The lookup carries them.
@@ -15,7 +18,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 - **Erasing a person clears the position of their memberships** (PRD D6), and a position is not written for an erased person afterwards.
 - Linking a company to a person now needs `Parties.People.Read`, on a change too.
-- For code that implements the stores itself: `ErasureStore.removePairsOf` returns the number of rows it removed.
+- For code that implements the stores itself: `PersonStore` has `findByEmails`; `ErasureStore.removePairsOf` returns the number of rows it removed.
 - For code that builds the services itself: `CompanyService` takes a `PersonLinkGuard`, `ErasureService` takes the `MembershipStore`, and an implementation of `CompanyStore` has new members.
 - Deactivating an erased company succeeds and changes nothing, and the audit log records the removal of each address of an erased company (PRD D3), as the .NET module does.
 

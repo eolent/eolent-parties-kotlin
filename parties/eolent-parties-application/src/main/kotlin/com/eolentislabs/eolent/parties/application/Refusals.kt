@@ -26,16 +26,12 @@ internal object Refusals {
         field: String? = null,
     ): Nothing = throw ValidationException(listOf(item(code, field)))
 
-    /**
-     * A duplicate: the code names the rule and [existingId] the record that holds the value. The kernel's validation items
-     * carry no named arguments yet, so the id is not in the response; it is passed here so that is a change in this one place.
-     */
-    @Suppress("UNUSED_PARAMETER")
+    /** A duplicate: the code names the rule and [existingId] the record that holds the value, which the message names. */
     fun duplicate(
         code: String,
         field: String,
         existingId: UUID?,
-    ): ValidationItem = item(code, field)
+    ): ValidationItem = item(code, field).copy(arguments = existingId?.let { mapOf("existingId" to it) }.orEmpty())
 
     fun invalid(field: String): Nothing = throw ValidationException(listOf(item(PlatformErrors.Items.INVALID, field)))
 }
