@@ -252,6 +252,16 @@ class PartyRulesTest {
 
     @Test
     @Trait("requirement", "C8")
+    fun `a domestic tax number that is not the VAT number is not compared with the tax numbers`() {
+        company("A", "DE123", "DE")
+        val other = company("B")
+        number(other, "tax", "DE123", "DE")
+        number(other, "vat", "DE456", "DE")
+        number(company("C"), "tax", "DE456", "DE")
+    }
+
+    @Test
+    @Trait("requirement", "C8")
     fun `further numbers are in the lookup and the search finds them`() {
         val company = company()
         number(company, "vat", "DE123456")

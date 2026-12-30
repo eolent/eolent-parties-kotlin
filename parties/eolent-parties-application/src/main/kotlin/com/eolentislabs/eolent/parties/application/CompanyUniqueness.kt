@@ -46,6 +46,8 @@ internal class CompanyUniqueness(
         }
         var code = "Parties.Company.NumberExists"
         var holder = store.findByNumber(scope, number.valueKey, number.id)
+        // Only a VAT number is compared with the tax numbers (PRD C8): "tax" is by definition a domestic number that is not the
+        // VAT number, so an equal value of the two is no sign of the same company.
         if (number.type == CompanyNumberTypes.VAT) {
             holder = holder ?: store.findByVatKey(number.valueKey, company.id)
             if (holder == null) {
