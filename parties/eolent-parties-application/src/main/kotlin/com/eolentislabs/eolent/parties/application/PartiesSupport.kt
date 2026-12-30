@@ -12,6 +12,7 @@ import com.eolentislabs.eolent.parties.domain.CompanyAddress
 import com.eolentislabs.eolent.parties.domain.CompanyNumber
 import com.eolentislabs.eolent.parties.domain.Membership
 import com.eolentislabs.eolent.parties.domain.Person
+import com.eolentislabs.eolent.parties.domain.PersonDistinctPair
 import com.eolentislabs.eolent.parties.domain.RelationshipName
 import tools.jackson.databind.node.JsonNodeFactory
 import tools.jackson.databind.node.ObjectNode
@@ -80,6 +81,15 @@ internal class PartiesAudit(
         after: ObjectNode?,
     ) {
         trail?.recordChange(outbox, MODULE, entity, kind, id.toString(), AuditChanges.between(before, after, SENSITIVE[entity].orEmpty()))
+    }
+
+    // A confirmed pair has a key of two people, so its entry names no single resource: it says in its changes who is in the
+    // pair, who confirmed it and when. Ids and a time only, no name (PRD D3).
+    fun confirmed(
+        outbox: Outbox,
+        pair: PersonDistinctPair,
+    ) {
+        trail?.recordChange(outbox, MODULE, "PersonDistinctPair", AuditKind.CREATE, null, AuditChanges.between(null, snapshot(pair)))
     }
 
     companion object {
@@ -162,6 +172,9 @@ internal class PartiesAudit(
                 "erasedAt" to p.erasedAt,
                 "createdAt" to p.createdAt,
             )
+
+        fun snapshot(p: PersonDistinctPair): ObjectNode =
+            node("personAId" to p.personAId, "personBId" to p.personBId, "confirmedBy" to p.confirmedBy, "confirmedAt" to p.confirmedAt)
 
         fun snapshot(m: Membership): ObjectNode =
             node(

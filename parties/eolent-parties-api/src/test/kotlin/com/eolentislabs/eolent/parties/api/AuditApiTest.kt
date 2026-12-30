@@ -10,6 +10,7 @@ import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import java.time.Instant
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +47,47 @@ class AuditApiTest
             assertNothingLeaks(entries)
             assertSaysWhatChanged(entries, Ids(company.id, company.addressId, personId, membershipId))
         }
+
+        @Test
+        fun `a confirmed pair of namesakes is written to the audit log, without the name`() {
+            val name = mapOf("firstName" to "Ottoline", "lastName" to "Marrable")
+            val first = ok(admin.post("/api/v1/people", name)).id()
+
+            // Refused without the confirmation: nothing is confirmed, so nothing is written.
+            assertEquals(400, admin.post("/api/v1/people", name).status)
+            assertEquals(emptyList(), pairEntries(first))
+
+            val second = ok(admin.post("/api/v1/people", name + ("confirmDistinct" to true))).id()
+            // A change to the name of a third person confirms them against both.
+            val third = ok(admin.post("/api/v1/people", mapOf("firstName" to "Ottilie", "lastName" to "Marrable")))
+            ok(admin.patch("/api/v1/people/${third.id()}", mapOf("firstName" to "Ottoline", "confirmDistinct" to true), third.etag))
+
+            val entries = pairEntries(first, second, third.id())
+            val pairs = entries.map { it.value("personAId") to it.value("personBId") }
+            val expected =
+                listOf(first to second, first to third.id(), second to third.id()).flatMap { (a, b) -> listOf(a to b, b to a) }
+            assertEquals(expected.toSet(), pairs.toSet())
+            assertEquals(expected.size, pairs.size, "Every row of a pair has one entry")
+            for (entry in entries) {
+                assertEquals("create", entry.get("kind").asString())
+                assertTrue(entry.get("resource").get("id")?.isNull != false, "A pair names no single resource: $entry")
+                assertEquals(entry.get("actor").get("id").asString(), entry.value("confirmedBy"))
+                assertTrue(Instant.parse(entry.value("confirmedAt")) <= Instant.now())
+                assertTrue("Ottoline" !in entry.toString() && "Marrable" !in entry.toString(), "No name: $entry")
+            }
+        }
+
+        private fun pairEntries(vararg people: String): List<JsonNode> =
+            entries().filter {
+                it.get("resource").get("type").asString() == "Parties.PersonDistinctPair" && it.value("personAId") in people
+            }
+
+        private fun JsonNode.value(property: String): String =
+            get("changes")
+                .values()
+                .single { it.get("path").asString() == "/$property" }
+                .get("new")
+                .asString()
 
         private class Ids(
             val company: String,
