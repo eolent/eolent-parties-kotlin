@@ -173,6 +173,8 @@ public class MembershipService(
             val end = request.validTo
             if (end == null || end < membership.validFrom) Refusals.invalid("validTo")
             // M6: an ended membership that is made to last longer must still end with its manager.
+            // One that is still open gets shorter here, so any end is accepted: with a manager that ended before this
+            // rule held, a true later date could not be written otherwise.
             val until = membership.validTo
             if (until != null && end > until) requireManagerLasts(membership.reportsToMembershipId, end, "validTo")
             val staying = store.subordinatesOf(membership.id).filter { it.validTo == null || it.validTo!! > end }
