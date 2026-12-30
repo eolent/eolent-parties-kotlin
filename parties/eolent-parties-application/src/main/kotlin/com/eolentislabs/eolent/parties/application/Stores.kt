@@ -34,11 +34,16 @@ public interface CompanyStore : UnitStore {
 
     public fun findMany(ids: Collection<UUID>): List<Company>
 
-    /** Companies of the tenant that are not erased and match [text] (name, number, e-mail), by name. */
+    /**
+     * Companies of the tenant that are not erased and match [text] (name, registration and tax number, the latter with or
+     * without its country prefix, further numbers, e-mail), by name. With [duplicateTaxNumber], only those whose tax
+     * number has the comparison form of another company's (PRD C6).
+     */
     public fun search(
         text: String,
         limit: Int,
         includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean = false,
     ): List<Company>
 
     public fun findByRegistrationNumber(
@@ -53,6 +58,34 @@ public interface CompanyStore : UnitStore {
         except: UUID?,
     ): UUID?
 
+    /**
+     * Another company whose tax number has this comparison form (PRD C6): the one that holds the number when there is
+     * one, otherwise the oldest.
+     */
+    public fun findByTaxKey(
+        taxKey: String,
+        except: UUID?,
+    ): UUID?
+
+    /** Whether another company holds the number with this comparison form (PRD C6). */
+    public fun isTaxClaimed(
+        taxKey: String,
+        except: UUID,
+    ): Boolean
+
+    /** Another company with a further number of type `vat` whose comparison form this is (PRD C6, C8). */
+    public fun findByVatKey(
+        valueKey: String,
+        except: UUID,
+    ): UUID?
+
+    /** The company that has another further number with this scope (type and country) and comparison form (PRD C8). */
+    public fun findByNumber(
+        uniqueScope: String,
+        valueKey: String,
+        exceptNumberId: UUID,
+    ): UUID?
+
     public fun findByPerson(
         personId: UUID,
         except: UUID?,
@@ -62,13 +95,17 @@ public interface CompanyStore : UnitStore {
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean = false,
     ): Page<Company>
 
-    public fun count(includeDeactivated: Boolean): Long
+    public fun count(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean = false,
+    ): Long
 
     public fun add(company: Company)
 
-    /** Writes the company and its addresses (added ones inserted, removed ones deleted). */
+    /** Writes the company, its addresses and further numbers (added ones inserted, removed ones deleted). */
     public fun save(company: Company)
 }
 
@@ -242,6 +279,12 @@ public fun interface LegacyKeyHasher {
 /** Who may confirm that namesakes are different humans: the id of the confirming user, or null when the caller may not. */
 public fun interface DistinctConfirmer {
     public fun confirmer(): UUID?
+}
+
+/** Who may link a company to a person (PRD C7): the caller needs `Parties.People.Read` besides the company operation's permission. */
+public fun interface PersonLinkGuard {
+    /** Throws `403 Eolent.Forbidden` unless the caller may read people. */
+    public fun require()
 }
 
 /** Refuses a migration call unless the caller holds `Parties.Migration.Resolve`. */

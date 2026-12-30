@@ -17,11 +17,14 @@ import com.eolentislabs.eolent.parties.application.LegacyKeyHasher
 import com.eolentislabs.eolent.parties.application.MembershipService
 import com.eolentislabs.eolent.parties.application.MigrationGuard
 import com.eolentislabs.eolent.parties.application.MigrationService
+import com.eolentislabs.eolent.parties.application.PartyWriterService
+import com.eolentislabs.eolent.parties.application.PersonLinkGuard
 import com.eolentislabs.eolent.parties.application.PersonService
 import com.eolentislabs.eolent.parties.application.RelationshipNameService
 import com.eolentislabs.eolent.parties.contracts.CompanyLookup
 import com.eolentislabs.eolent.parties.contracts.MembershipLookup
 import com.eolentislabs.eolent.parties.contracts.PartiesMigration
+import com.eolentislabs.eolent.parties.contracts.PartyWriter
 import com.eolentislabs.eolent.parties.contracts.PersonLookup
 import com.eolentislabs.eolent.parties.infrastructure.HmacLegacyKeyHasher
 import com.eolentislabs.eolent.parties.infrastructure.PartiesStores
@@ -88,6 +91,17 @@ public class PartiesAutoConfiguration {
             caller?.takeIf { access.holds(it, TenantContext.currentTenantId, PermissionName(CONFIRM_DISTINCT)) }?.id
         }
 
+    /** Linking a company to a person needs `Parties.People.Read` (PRD C7). */
+    @Bean
+    @ConditionalOnMissingBean
+    public fun eolentPartiesPersonLinkGuard(access: AccessEvaluator): PersonLinkGuard =
+        PersonLinkGuard {
+            val caller = TenantContext.currentCaller ?: throw PlatformException(PlatformErrors.UNAUTHENTICATED)
+            if (!access.holds(caller, TenantContext.currentTenantId, PermissionName(READ_PEOPLE))) {
+                throw PlatformException(PlatformErrors.FORBIDDEN)
+            }
+        }
+
     /** Migration calls need the host permission `Parties.Migration.Resolve`. */
     @Bean
     @ConditionalOnMissingBean
@@ -123,6 +137,7 @@ public class PartiesAutoConfiguration {
         unit: UnitOfWork,
         ids: IdGenerator,
         clock: ObjectProvider<Clock>,
+        guard: PersonLinkGuard,
         audit: ObjectProvider<AuditTrail>,
     ): CompanyService =
         CompanyService(
@@ -133,6 +148,7 @@ public class PartiesAutoConfiguration {
             clock.getIfAvailable {
                 Clock.systemUTC()
             },
+            guard,
             audit.ifAvailable,
         )
 
@@ -187,8 +203,20 @@ public class PartiesAutoConfiguration {
             clock.getIfAvailable {
                 Clock.systemUTC()
             },
+            stores.memberships,
             audit.ifAvailable,
         )
+
+    /** What other modules create parties with (PRD K5 to K7). */
+    @Bean
+    @ConditionalOnMissingBean(PartyWriter::class)
+    public fun eolentPartyWriter(
+        people: PersonService,
+        companies: CompanyService,
+        memberships: MembershipService,
+        names: RelationshipNameService,
+        stores: PartiesStores,
+    ): PartyWriter = PartyWriterService(people, companies, memberships, names, stores.relationshipNames)
 
     @Bean
     @ConditionalOnMissingBean
@@ -217,6 +245,7 @@ public class PartiesAutoConfiguration {
     public fun eolentPartiesMigration(service: MigrationService): PartiesMigration = service
 
     private companion object {
+        const val READ_PEOPLE = "Parties.People.Read"
         const val CONFIRM_DISTINCT = "Parties.People.ConfirmDistinct"
         const val MIGRATION_RESOLVE = "Parties.Migration.Resolve"
     }

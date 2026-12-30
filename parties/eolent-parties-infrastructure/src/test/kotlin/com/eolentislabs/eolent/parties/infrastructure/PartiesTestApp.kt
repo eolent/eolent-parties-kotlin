@@ -10,12 +10,15 @@ import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.parties.application.CompanyService
 import com.eolentislabs.eolent.parties.application.ErasureService
 import com.eolentislabs.eolent.parties.application.MembershipService
+import com.eolentislabs.eolent.parties.application.PartyWriterService
 import com.eolentislabs.eolent.parties.application.PersonService
 import com.eolentislabs.eolent.parties.application.RelationshipNameService
 import jakarta.persistence.EntityManager
 import org.springframework.boot.SpringBootConfiguration
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.testcontainers.containers.JdbcDatabaseContainer
 import org.testcontainers.mysql.MySQLContainer
@@ -64,7 +67,7 @@ class PartiesServices(
     confirmer: UUID? = UUID(9, 9),
 ) {
     val names = RelationshipNameService(stores.relationshipNames, unit, ids, clock)
-    val companies = CompanyService(stores.companies, stores.people, unit, ids, clock)
+    val companies = CompanyService(stores.companies, stores.people, unit, ids, clock, {})
     val people = PersonService(stores.people, unit, ids, clock, { confirmer })
     val memberships =
         MembershipService(stores.memberships, stores.companies, stores.people, stores.relationshipNames, names, unit, ids, clock)
@@ -76,7 +79,9 @@ class PartiesServices(
             { type, id -> "h:$type:$id" },
             unit,
             clock,
+            stores.memberships,
         )
+    val writer = PartyWriterService(people, companies, memberships, names, stores.relationshipNames)
 }
 
 /** The database of this run: -Peolent.db=postgres:18 (or mysql:9.7); one container for every test class. */
@@ -92,6 +97,15 @@ object PartiesDatabase {
                 else -> error("Unknown database image $image")
             }
         db.also { it.start() }
+    }
+
+    /** An empty database of its own beside the one of the other tests, as a connection of an administrator. */
+    fun fresh(name: String): DriverManagerDataSource {
+        val user = if (isMySql) "root" else container.username
+        val admin = DriverManagerDataSource(container.jdbcUrl, user, container.password)
+        JdbcTemplate(admin).execute("create database $name")
+        val url = container.jdbcUrl.replace("/${container.databaseName}", "/$name")
+        return DriverManagerDataSource(url, user, container.password)
     }
 
     fun register(registry: DynamicPropertyRegistry) {

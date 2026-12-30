@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Já existe uma empresa com este número de registro neste país.",
-  "Parties.Company.TaxNumberExists.Detail": "Já existe uma empresa com este número fiscal neste país.",
+  "Parties.Company.TaxNumberExists.Detail": "Já existe uma empresa com este número fiscal.",
   "Parties.Company.Erased.Detail": "A empresa foi apagada e não pode ser restaurada.",
+  "Parties.Company.NumberExists.Detail": "Uma empresa já tem este número.",
+  "Parties.Company.NumberTypeExists.Detail": "A empresa já tem um número deste tipo para este país.",
+  "Parties.Company.NumberRaced.Detail": "Outra requisição acabou de adicionar este número.",
+  "Parties.Company.NumberTypeRaced.Detail": "Outra requisição acabou de adicionar à empresa um número deste tipo e país.",
+  "Parties.Company.PersonNotActive.Detail": "A pessoa está desativada e não pode ser vinculada a uma empresa.",
   "Parties.Company.PersonNotFound.Detail": "A pessoa não existe ou foi apagada.",
   "Parties.Company.PersonAlreadyLinked.Detail": "A pessoa já está vinculada a outra empresa.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "O endereço principal não pode ser desativado. Defina outro endereço como principal.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Um registro com este identificador legado foi apagado e não é carregado novamente.",
   "Parties.Request.Conflict.Detail": "Outra requisição alterou os mesmos dados no mesmo momento; repita a requisição.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Outra requisição acabou de criar uma empresa com este número de registro neste país.",
-  "Parties.Company.TaxNumberRaced.Detail": "Outra requisição acabou de criar uma empresa com este número fiscal neste país.",
+  "Parties.Company.TaxNumberRaced.Detail": "Outra requisição acabou de criar uma empresa com este número fiscal.",
   "Parties.Company.PersonLinkRaced.Detail": "Outra requisição acabou de vincular esta pessoa a uma empresa.",
   "Parties.Person.EmailRaced.Detail": "Outra requisição acabou de criar uma pessoa com este endereço de e-mail.",
   "Parties.RelationshipName.CodeRaced.Detail": "Outra requisição acabou de criar um nome de relação com este código."

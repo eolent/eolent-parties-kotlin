@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Ein Unternehmen mit dieser Registrierungsnummer existiert in diesem Land bereits.",
-  "Parties.Company.TaxNumberExists.Detail": "Ein Unternehmen mit dieser Steuernummer existiert in diesem Land bereits.",
+  "Parties.Company.TaxNumberExists.Detail": "Ein Unternehmen mit dieser Steuernummer existiert bereits.",
   "Parties.Company.Erased.Detail": "Das Unternehmen wurde gelöscht und kann nicht zurückgeändert werden.",
+  "Parties.Company.NumberExists.Detail": "Ein Unternehmen hat diese Nummer bereits.",
+  "Parties.Company.NumberTypeExists.Detail": "Das Unternehmen hat bereits eine Nummer dieser Art für dieses Land.",
+  "Parties.Company.NumberRaced.Detail": "Eine andere Anfrage hat diese Nummer soeben hinzugefügt.",
+  "Parties.Company.NumberTypeRaced.Detail": "Eine andere Anfrage hat dem Unternehmen soeben eine Nummer dieser Art und dieses Landes hinzugefügt.",
+  "Parties.Company.PersonNotActive.Detail": "Die Person ist deaktiviert und kann nicht mit einem Unternehmen verknüpft werden.",
   "Parties.Company.PersonNotFound.Detail": "Die Person existiert nicht oder wurde gelöscht.",
   "Parties.Company.PersonAlreadyLinked.Detail": "Die Person ist bereits mit einem anderen Unternehmen verknüpft.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "Die Hauptadresse kann nicht abgeschaltet werden. Machen Sie stattdessen eine andere Adresse zur Hauptadresse.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Ein Datensatz mit dieser Legacy-Kennung wurde gelöscht und wird nicht erneut geladen.",
   "Parties.Request.Conflict.Detail": "Eine andere Anfrage hat im selben Moment dieselben Daten geändert; wiederholen Sie die Anfrage.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Eine andere Anfrage hat soeben ein Unternehmen mit dieser Registrierungsnummer in diesem Land angelegt.",
-  "Parties.Company.TaxNumberRaced.Detail": "Eine andere Anfrage hat soeben ein Unternehmen mit dieser Steuernummer in diesem Land angelegt.",
+  "Parties.Company.TaxNumberRaced.Detail": "Eine andere Anfrage hat soeben ein Unternehmen mit dieser Steuernummer angelegt.",
   "Parties.Company.PersonLinkRaced.Detail": "Eine andere Anfrage hat diese Person soeben mit einem Unternehmen verknüpft.",
   "Parties.Person.EmailRaced.Detail": "Eine andere Anfrage hat soeben eine Person mit dieser E-Mail-Adresse angelegt.",
   "Parties.RelationshipName.CodeRaced.Detail": "Eine andere Anfrage hat soeben eine Beziehungsbezeichnung mit diesem Code angelegt."

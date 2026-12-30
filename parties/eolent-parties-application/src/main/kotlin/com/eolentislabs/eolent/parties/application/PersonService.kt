@@ -34,21 +34,32 @@ public class PersonService(
     private val audit = PartiesAudit(audit)
 
     /** Creates a person; refuses a duplicate e-mail, and a namesake unless the caller may confirm and did. */
-    public fun create(request: CreatePerson): Person =
-        PartiesTransactions.run(unit) { outbox ->
-            val draft = PersonDraft.from(request)
-            draft.validate()
-            val person = Person(ids.next(), clock.instant())
-            draft.applyTo(person)
-            refuseEmail(person)
-            // Added before the namesake check: a confirmed pair points at this person, so the row must exist when the pair is written.
-            person.version = newVersion()
-            store.add(person)
-            checkNamesakes(person, request.confirmDistinct)
-            outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
-            audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person))
-            person
-        }
+    public fun create(request: CreatePerson): Person = PartiesTransactions.run(unit) { outbox -> createIn(outbox, request, ids.next()) }
+
+    // The create with an id the caller chose (PRD K6): a record of the current tenant with this id is returned as it is.
+    internal fun createWithId(
+        id: UUID,
+        request: CreatePerson,
+    ): Person = PartiesTransactions.run(unit) { outbox -> store.find(id) ?: createIn(outbox, request, id) }
+
+    private fun createIn(
+        outbox: Outbox,
+        request: CreatePerson,
+        id: UUID,
+    ): Person {
+        val draft = PersonDraft.from(request)
+        draft.validate()
+        val person = Person(id, clock.instant())
+        draft.applyTo(person)
+        refuseEmail(person)
+        // Added before the namesake check: a confirmed pair points at this person, so the row must exist when the pair is written.
+        person.version = newVersion()
+        store.add(person)
+        checkNamesakes(person, request.confirmDistinct)
+        outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
+        audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person))
+        return person
+    }
 
     public fun getRequired(id: UUID): Person = store.find(id) ?: notFound()
 

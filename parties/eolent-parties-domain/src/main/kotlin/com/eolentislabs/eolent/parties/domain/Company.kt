@@ -18,6 +18,15 @@ public class Company(
     public var registrationNumber: String? = null
     public var taxNumber: String? = null
 
+    /** The comparison form of [taxNumber] ([PartyText.taxKey], PRD C6). Internal: not in the API, the lookups or the events. */
+    public var taxKey: String? = null
+
+    /**
+     * Equal to [taxKey] on the company that holds the number, null on a duplicate that existed before C6. A unique index
+     * over it keeps one holder per tenant. Internal.
+     */
+    public var taxClaim: String? = null
+
     /** ISO 3166-1 alpha-2, upper case. Required when a number is given: a number is unique per country. */
     public var country: String? = null
     public var email: String? = null
@@ -35,6 +44,9 @@ public class Company(
     public var version: String = ""
     public var updatedAt: Instant = createdAt
     public val addresses: MutableList<CompanyAddress> = mutableListOf()
+
+    /** The further registration numbers (PRD C8). */
+    public val numbers: MutableList<CompanyNumber> = mutableListOf()
 
     public val isErased: Boolean get() = erasedAt != null
     public val isActive: Boolean get() = status == PartyStatuses.ACTIVE

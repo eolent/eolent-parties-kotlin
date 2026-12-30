@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Une entreprise avec ce numéro d’immatriculation existe déjà dans ce pays.",
-  "Parties.Company.TaxNumberExists.Detail": "Une entreprise avec ce numéro fiscal existe déjà dans ce pays.",
+  "Parties.Company.TaxNumberExists.Detail": "Une entreprise avec ce numéro fiscal existe déjà.",
   "Parties.Company.Erased.Detail": "L’entreprise a été effacée et ne peut pas être rétablie.",
+  "Parties.Company.NumberExists.Detail": "Une entreprise a déjà ce numéro.",
+  "Parties.Company.NumberTypeExists.Detail": "L’entreprise a déjà un numéro de ce type pour ce pays.",
+  "Parties.Company.NumberRaced.Detail": "Une autre requête vient d’ajouter ce numéro.",
+  "Parties.Company.NumberTypeRaced.Detail": "Une autre requête vient d’ajouter à l’entreprise un numéro de ce type et de ce pays.",
+  "Parties.Company.PersonNotActive.Detail": "La personne est désactivée et ne peut pas être liée à une entreprise.",
   "Parties.Company.PersonNotFound.Detail": "La personne n’existe pas ou a été effacée.",
   "Parties.Company.PersonAlreadyLinked.Detail": "La personne est déjà rattachée à une autre entreprise.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "L’adresse principale ne peut pas être désactivée. Définissez plutôt une autre adresse comme principale.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Un enregistrement avec cet identifiant hérité a été effacé et n’est pas chargé de nouveau.",
   "Parties.Request.Conflict.Detail": "Une autre requête a modifié les mêmes données au même moment ; répétez la requête.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Une autre requête vient de créer une entreprise avec ce numéro d’immatriculation dans ce pays.",
-  "Parties.Company.TaxNumberRaced.Detail": "Une autre requête vient de créer une entreprise avec ce numéro fiscal dans ce pays.",
+  "Parties.Company.TaxNumberRaced.Detail": "Une autre requête vient de créer une entreprise avec ce numéro fiscal.",
   "Parties.Company.PersonLinkRaced.Detail": "Une autre requête vient de rattacher cette personne à une entreprise.",
   "Parties.Person.EmailRaced.Detail": "Une autre requête vient de créer une personne avec cette adresse e-mail.",
   "Parties.RelationshipName.CodeRaced.Detail": "Une autre requête vient de créer un nom de relation avec ce code."

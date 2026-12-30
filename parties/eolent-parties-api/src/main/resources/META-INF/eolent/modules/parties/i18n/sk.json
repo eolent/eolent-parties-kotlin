@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "Firma s týmto identifikačným číslom už v tejto krajine existuje.",
-  "Parties.Company.TaxNumberExists.Detail": "Firma s týmto daňovým identifikačným číslom už v tejto krajine existuje.",
+  "Parties.Company.TaxNumberExists.Detail": "Firma s týmto daňovým identifikačným číslom už existuje.",
   "Parties.Company.Erased.Detail": "Firma bola vymazaná a nedá sa vrátiť späť.",
+  "Parties.Company.NumberExists.Detail": "Toto číslo už má iná firma.",
+  "Parties.Company.NumberTypeExists.Detail": "Firma už má číslo tohto typu pre túto krajinu.",
+  "Parties.Company.NumberRaced.Detail": "Iná požiadavka práve pridala toto číslo.",
+  "Parties.Company.NumberTypeRaced.Detail": "Iná požiadavka práve pridala firme číslo tohto typu a krajiny.",
+  "Parties.Company.PersonNotActive.Detail": "Osoba je deaktivovaná a nedá sa prepojiť s firmou.",
   "Parties.Company.PersonNotFound.Detail": "Osoba neexistuje alebo bola vymazaná.",
   "Parties.Company.PersonAlreadyLinked.Detail": "Osoba je už prepojená s inou firmou.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "Primárnu adresu nemožno vypnúť. Namiesto toho nastavte ako primárnu inú adresu.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Záznam s týmto pôvodným identifikátorom bol vymazaný a nenačíta sa znova.",
   "Parties.Request.Conflict.Detail": "Iná požiadavka zmenila rovnaké údaje v tom istom okamihu; zopakujte požiadavku.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Iná požiadavka práve vytvorila firmu s týmto identifikačným číslom v tejto krajine.",
-  "Parties.Company.TaxNumberRaced.Detail": "Iná požiadavka práve vytvorila firmu s týmto daňovým identifikačným číslom v tejto krajine.",
+  "Parties.Company.TaxNumberRaced.Detail": "Iná požiadavka práve vytvorila firmu s týmto daňovým identifikačným číslom.",
   "Parties.Company.PersonLinkRaced.Detail": "Iná požiadavka práve prepojila túto osobu s firmou.",
   "Parties.Person.EmailRaced.Detail": "Iná požiadavka práve vytvorila osobu s touto e-mailovou adresou.",
   "Parties.RelationshipName.CodeRaced.Detail": "Iná požiadavka práve vytvorila názov vzťahu s týmto kódom."

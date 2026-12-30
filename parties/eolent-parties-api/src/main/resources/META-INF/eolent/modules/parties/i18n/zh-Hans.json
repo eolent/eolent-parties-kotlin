@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "该国家/地区已存在具有此注册号的公司。",
-  "Parties.Company.TaxNumberExists.Detail": "该国家/地区已存在具有此税号的公司。",
+  "Parties.Company.TaxNumberExists.Detail": "已存在具有此税号的公司。",
   "Parties.Company.Erased.Detail": "该公司已被清除，无法恢复。",
+  "Parties.Company.NumberExists.Detail": "已有公司使用此号码。",
+  "Parties.Company.NumberTypeExists.Detail": "该公司在此国家/地区已有此类型的号码。",
+  "Parties.Company.NumberRaced.Detail": "另一个请求刚刚添加了此号码。",
+  "Parties.Company.NumberTypeRaced.Detail": "另一个请求刚刚为该公司添加了此类型和国家/地区的号码。",
+  "Parties.Company.PersonNotActive.Detail": "该联系人已停用，无法关联到公司。",
   "Parties.Company.PersonNotFound.Detail": "该个人不存在或已被清除。",
   "Parties.Company.PersonAlreadyLinked.Detail": "该个人已关联到另一家公司。",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "主地址不能被取消。请改为将另一个地址设为主地址。",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "具有此旧系统标识符的记录已被清除，不会再次加载。",
   "Parties.Request.Conflict.Detail": "另一个请求在同一时刻更改了相同的数据；请重复该请求。",
   "Parties.Company.RegistrationNumberRaced.Detail": "另一个请求刚刚在该国家/地区创建了具有此注册号的公司。",
-  "Parties.Company.TaxNumberRaced.Detail": "另一个请求刚刚在该国家/地区创建了具有此税号的公司。",
+  "Parties.Company.TaxNumberRaced.Detail": "另一个请求刚刚创建了具有此税号的公司。",
   "Parties.Company.PersonLinkRaced.Detail": "另一个请求刚刚将该个人关联到了一家公司。",
   "Parties.Person.EmailRaced.Detail": "另一个请求刚刚创建了具有此电子邮件地址的个人。",
   "Parties.RelationshipName.CodeRaced.Detail": "另一个请求刚刚创建了具有此代码的关系名称。"

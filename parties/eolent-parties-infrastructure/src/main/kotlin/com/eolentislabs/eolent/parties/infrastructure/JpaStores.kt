@@ -11,7 +11,6 @@ import com.eolentislabs.eolent.parties.application.Page
 import com.eolentislabs.eolent.parties.application.PersonStore
 import com.eolentislabs.eolent.parties.application.RelationshipNameStore
 import com.eolentislabs.eolent.parties.domain.Company
-import com.eolentislabs.eolent.parties.domain.CompanyAddress
 import com.eolentislabs.eolent.parties.domain.LegacyEntityTypes
 import com.eolentislabs.eolent.parties.domain.Membership
 import com.eolentislabs.eolent.parties.domain.PartyText
@@ -80,9 +79,22 @@ internal class JpaCompanyStore(
                 ).groupBy { it.companyId }
         }
 
+    private fun numbersOf(companyIds: Collection<UUID>): Map<UUID, List<NumberRow>> =
+        if (companyIds.isEmpty()) {
+            emptyMap()
+        } else {
+            em
+                .query(
+                    "select n from NumberRow n where n.companyId in :ids",
+                    NumberRow::class.java,
+                    "ids" to companyIds,
+                ).groupBy { it.companyId }
+        }
+
     private fun load(rows: List<CompanyRow>): List<Company> {
         val addresses = addressesOf(rows.map { it.id })
-        return rows.map { toCompany(it, addresses[it.id].orEmpty()) }
+        val numbers = numbersOf(rows.map { it.id })
+        return rows.map { toCompany(it, addresses[it.id].orEmpty(), numbers[it.id].orEmpty()) }
     }
 
     override fun find(id: UUID): Company? = em.find(CompanyRow::class.java, id)?.let { load(listOf(it)).single() }
@@ -104,6 +116,7 @@ internal class JpaCompanyStore(
         text: String,
         limit: Int,
         includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
     ): List<Company> {
         val number = PartyText.number(text)
         val email = PartyText.email(text)
@@ -112,14 +125,20 @@ internal class JpaCompanyStore(
         if (number != null) {
             conditions += "r.registrationNumber = :number"
             conditions += "r.taxNumber = :number"
+            conditions += "r.taxKey in :keys"
+            conditions +=
+                "exists (select 1 from NumberRow n where n.companyId = r.id and " +
+                "(n.number = :number or (n.type = 'vat' and n.valueKey in :keys)))"
             parameters += "number" to number
+            parameters += "keys" to PartyText.taxSearchKeys(number)
         }
         if (email != null) {
             conditions += "r.email like :email escape '!'"
             parameters += "email" to contains(email)
         }
         val active = if (includeDeactivated) "" else " and r.status = '$STATUS_ACTIVE'"
-        val jpql = "select r from CompanyRow r where r.erasedAt is null$active and (${conditions.joinToString(
+        val duplicates = if (duplicateTaxNumber) " and $DUPLICATE_TAX_NUMBER" else ""
+        val jpql = "select r from CompanyRow r where r.erasedAt is null$active$duplicates and (${conditions.joinToString(
             " or ",
         )}) order by r.name, r.id"
         return load(em.query(jpql, CompanyRow::class.java, *parameters.toTypedArray(), limit = limit))
@@ -152,23 +171,73 @@ internal class JpaCompanyStore(
         "x" to (except ?: NONE),
     )
 
+    override fun findByTaxKey(
+        taxKey: String,
+        except: UUID?,
+    ) = first(
+        "select r.id from CompanyRow r where r.taxKey = :k and r.id <> :x " +
+            "order by case when r.taxClaim is null then 1 else 0 end, r.createdAt, r.id",
+        "k" to taxKey,
+        "x" to (except ?: NONE),
+    )
+
+    override fun isTaxClaimed(
+        taxKey: String,
+        except: UUID,
+    ) = first("select r.id from CompanyRow r where r.taxClaim = :k and r.id <> :x", "k" to taxKey, "x" to except) != null
+
+    override fun findByVatKey(
+        valueKey: String,
+        except: UUID,
+    ) = first(
+        "select n.companyId from NumberRow n where n.valueKey = :k and n.type = 'vat' and n.companyId <> :x " +
+            "order by n.createdAt, n.id",
+        "k" to valueKey,
+        "x" to except,
+    )
+
+    override fun findByNumber(
+        uniqueScope: String,
+        valueKey: String,
+        exceptNumberId: UUID,
+    ) = first(
+        "select n.companyId from NumberRow n where n.uniqueScope = :s and n.valueKey = :k and n.id <> :x",
+        "s" to uniqueScope,
+        "k" to valueKey,
+        "x" to exceptNumberId,
+    )
+
     override fun findByPerson(
         personId: UUID,
         except: UUID?,
     ) = first("select r.id from CompanyRow r where r.personId = :p and r.id <> :x", "p" to personId, "x" to (except ?: NONE))
 
+    private fun listConditions(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
+    ): List<String> =
+        listOfNotNull(
+            "r.status = '$STATUS_ACTIVE'".takeIf { !includeDeactivated },
+            DUPLICATE_TAX_NUMBER.takeIf { duplicateTaxNumber },
+        )
+
     override fun list(
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
     ): Page<Company> {
-        val conditions = if (includeDeactivated) emptyList() else listOf("r.status = '$STATUS_ACTIVE'")
+        val conditions = listConditions(includeDeactivated, duplicateTaxNumber)
         val page = em.page("CompanyRow", CompanyRow::class.java, conditions, emptyList(), limit, after) { it }
         return Page(load(page.items), page.hasMore)
     }
 
-    override fun count(includeDeactivated: Boolean): Long {
-        val where = if (includeDeactivated) "" else " where r.status = '$STATUS_ACTIVE'"
+    override fun count(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
+    ): Long {
+        val conditions = listConditions(includeDeactivated, duplicateTaxNumber)
+        val where = if (conditions.isEmpty()) "" else " where " + conditions.joinToString(" and ")
         return em.query("select count(r) from CompanyRow r$where", Long::class.javaObjectType).single()
     }
 
@@ -177,6 +246,7 @@ internal class JpaCompanyStore(
         copy(company, row)
         em.persist(row)
         company.addresses.forEach { em.persist(toRow(it)) }
+        company.numbers.forEach { em.persist(toRow(it)) }
     }
 
     override fun save(company: Company) {
@@ -189,84 +259,22 @@ internal class JpaCompanyStore(
             val current = existing[address.id]
             if (current == null) em.persist(toRow(address)) else copy(address, current)
         }
-    }
-
-    private fun copy(
-        c: Company,
-        row: CompanyRow,
-    ) {
-        row.kind = c.kind
-        row.name = c.name
-        row.registrationNumber = c.registrationNumber
-        row.taxNumber = c.taxNumber
-        row.country = c.country
-        row.email = c.email
-        row.phone = c.phone
-        row.language = c.language
-        row.note = c.note
-        row.personId = c.personId
-        row.status = c.status
-        row.erasedAt = c.erasedAt
-        row.legacyId = c.legacyId
-        row.etag = c.version
-        row.updatedAt = c.updatedAt
-    }
-
-    private fun copy(
-        a: CompanyAddress,
-        row: AddressRow,
-    ) {
-        row.type = a.type
-        row.line1 = a.line1
-        row.line2 = a.line2
-        row.city = a.city
-        row.postalCode = a.postalCode
-        row.region = a.region
-        row.country = a.country
-        row.isPrimary = a.isPrimary
-        row.primaryMarker = if (a.isPrimary) true else null
-    }
-
-    private fun toRow(a: CompanyAddress) = AddressRow(a.id, a.companyId, createdAt = a.createdAt).also { copy(a, it) }
-
-    private fun toCompany(
-        row: CompanyRow,
-        addresses: List<AddressRow>,
-    ): Company {
-        val company = Company(row.id, row.createdAt)
-        company.kind = row.kind
-        company.name = row.name
-        company.registrationNumber = row.registrationNumber
-        company.taxNumber = row.taxNumber
-        company.country = row.country
-        company.email = row.email
-        company.phone = row.phone
-        company.language = row.language
-        company.note = row.note
-        company.personId = row.personId
-        company.status = row.status
-        company.erasedAt = row.erasedAt
-        company.legacyId = row.legacyId
-        company.version = row.etag
-        company.updatedAt = row.updatedAt
-        addresses.sortedWith(compareBy({ it.createdAt }, { it.id })).forEach {
-            val address = CompanyAddress(it.id, it.companyId, it.createdAt)
-            address.type = it.type
-            address.line1 = it.line1
-            address.line2 = it.line2
-            address.city = it.city
-            address.postalCode = it.postalCode
-            address.region = it.region
-            address.country = it.country
-            address.isPrimary = it.isPrimary
-            company.addresses += address
+        val stored = numbersOf(listOf(company.id))[company.id].orEmpty().associateBy { it.id }
+        val numbers = company.numbers.associateBy { it.id }
+        stored.filterKeys { it !in numbers }.values.forEach(em::remove)
+        for (number in company.numbers) {
+            val current = stored[number.id]
+            if (current == null) em.persist(toRow(number)) else copy(number, current)
         }
-        return company
     }
 
     private companion object {
         /** An id that no row has: a comparison with "except nothing". */
         val NONE = UUID(0, 0)
+
+        /** PRD C6: the companies whose comparison form another company of the tenant has. */
+        const val DUPLICATE_TAX_NUMBER =
+            "r.taxKey is not null and exists (select 1 from CompanyRow o where o.taxKey = r.taxKey and o.id <> r.id)"
     }
 }
 

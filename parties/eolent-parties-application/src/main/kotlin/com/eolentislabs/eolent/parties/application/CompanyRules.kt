@@ -24,6 +24,8 @@ public data class CreateCompany(
     val phone: String? = null,
     val language: String? = null,
     val note: String? = null,
+    /** The person who is the same human, only for the kind naturalPerson (PRD C4, C7); linking needs `Parties.People.Read`. */
+    val personId: UUID? = null,
 )
 
 /** What a client sends to add an address to a company (PRD C2). The first address of a company is primary whatever is sent. */
@@ -79,6 +81,7 @@ internal class CompanyDraft(
         company.registrationNumber = PartyText.number(registrationNumber)
         company.taxNumber = PartyText.number(taxNumber)
         company.country = PartyText.clean(country)?.uppercase(Locale.ROOT)
+        company.taxKey = PartyText.taxKey(company.country, company.taxNumber)
         company.email = PartyText.email(email)
         company.phone = PartyText.clean(phone)
         company.language = PartyText.clean(language)
@@ -107,6 +110,7 @@ internal class CompanyDraft(
                 request.phone,
                 request.language,
                 request.note,
+                request.personId?.toString(),
             )
 
         fun from(

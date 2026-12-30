@@ -8,9 +8,11 @@ import com.eolentislabs.eolent.kernel.tenancy.TenantContext
 import com.eolentislabs.eolent.kernel.tenancy.TenantRequiredException
 import com.eolentislabs.eolent.parties.application.CreateAddress
 import com.eolentislabs.eolent.parties.application.CreateCompany
+import com.eolentislabs.eolent.parties.application.CreateCompanyNumber
 import com.eolentislabs.eolent.parties.application.CreateMembership
 import com.eolentislabs.eolent.parties.application.CreatePerson
 import com.eolentislabs.eolent.parties.application.EndMembership
+import com.eolentislabs.eolent.parties.contracts.NewCompany
 import com.eolentislabs.eolent.parties.domain.Company
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
@@ -23,9 +25,14 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -48,6 +55,8 @@ class PartiesDataContractTest
         private val tenantB = UUID.randomUUID()
 
         companion object {
+            private const val ROUNDS = 5
+
             @JvmStatic
             @DynamicPropertySource
             fun database(registry: DynamicPropertyRegistry) = PartiesDatabase.register(registry)
@@ -55,6 +64,8 @@ class PartiesDataContractTest
 
         @BeforeEach
         fun clear() {
+            // MySQL checks the manager's key row by row, so the lines of report go first.
+            jdbc.update("update parties_membership set reports_to_membership_id = null")
             listOf(
                 "parties_legacy_tombstone",
                 "parties_membership",
@@ -62,6 +73,7 @@ class PartiesDataContractTest
                 "parties_relationship_name",
                 "parties_person_distinct_pair",
                 "parties_company_address",
+                "parties_company_number",
                 "parties_company",
                 "parties_person",
             ).forEach { jdbc.update("delete from $it") }
@@ -417,4 +429,249 @@ class PartiesDataContractTest
                     },
                 )
             }
+
+        // Two requests of one tenant at the same moment; each answer is the error code, or null for success.
+        private fun race(
+            first: () -> Unit,
+            second: () -> Unit,
+        ): List<String?> {
+            val pool = Executors.newFixedThreadPool(2)
+            val barrier = CyclicBarrier(2)
+            try {
+                return listOf(first, second)
+                    .map { work ->
+                        pool.submit(
+                            Callable {
+                                barrier.await()
+                                try {
+                                    inA { work() }
+                                    null
+                                } catch (refused: ValidationException) {
+                                    refused.items
+                                        .single()
+                                        .code.value
+                                }
+                            },
+                        )
+                    }.map { it.get(60, TimeUnit.SECONDS) }
+            } finally {
+                pool.shutdown()
+            }
+        }
+
+        private fun assertOneWins(
+            outcomes: List<String?>,
+            vararg refusals: String,
+        ) {
+            assertEquals(1, outcomes.count { it == null }, "$outcomes")
+            assertTrue(outcomes.filterNotNull().single() in refusals, "$outcomes")
+        }
+
+        private fun taxed(number: String) {
+            s.companies.create(CreateCompany("Racer $number", "legalEntity", taxNumber = number, country = "CZ"))
+        }
+
+        @Test
+        @Trait("requirement", "C6")
+        fun `two companies with one tax number at once, only one is created`() {
+            repeat(ROUNDS) { i ->
+                assertOneWins(
+                    race({ taxed("10$i") }, { taxed("CZ10$i") }),
+                    "Parties.Company.TaxNumberExists",
+                    "Parties.Company.TaxNumberRaced",
+                )
+            }
+            assertEquals(ROUNDS, inA { s.companies.count(true) }.toInt())
+        }
+
+        @Test
+        @Trait("requirement", "C8")
+        fun `one number added to two companies at once, and two of a type to one, only one is kept`() {
+            repeat(ROUNDS) { i ->
+                val (a, b) = inA { company("A$i").id to company("B$i").id }
+
+                fun add(
+                    company: UUID,
+                    type: String,
+                    value: String,
+                ) {
+                    s.companies.addNumber(company, CreateCompanyNumber(type, value, "DE"), {})
+                }
+                assertOneWins(
+                    race({ add(a, "eori", "E$i") }, { add(b, "eori", "E$i") }),
+                    "Parties.Company.NumberExists",
+                    "Parties.Company.NumberRaced",
+                )
+                val refusals = arrayOf("Parties.Company.NumberTypeExists", "Parties.Company.NumberTypeRaced")
+                val outcomes = race({ add(a, "tax", "T$i") }, { add(a, "tax", "U$i") })
+                assertOneWins(outcomes, *refusals)
+            }
+        }
+
+        @Test
+        @Trait("requirement", "C6")
+        @Trait("requirement", "C8")
+        fun `a vat number and the same tax number at once, only one is kept`() {
+            repeat(ROUNDS) { i ->
+                val other = inA { company("Holder $i").id }
+                assertOneWins(
+                    race(
+                        { taxed("CZ77$i") },
+                        { s.companies.addNumber(other, CreateCompanyNumber("vat", "CZ77$i", "CZ"), {}) },
+                    ),
+                    "Parties.Company.TaxNumberExists",
+                    "Parties.Company.TaxNumberRaced",
+                )
+            }
+        }
+
+        @Test
+        @Trait("requirement", "C6")
+        @Trait("requirement", "C8")
+        fun `the indexes compare exactly, allow many nulls and refuse a second holder`() {
+            inA {
+                val a = company("A")
+                val b = company("B")
+                val c = company("C")
+
+                fun claim(
+                    id: UUID,
+                    value: String?,
+                ) = jdbc.update("update parties_company set tax_claim = ? where id = ?", value, bind(id))
+                claim(a.id, "CZ1a")
+                claim(b.id, "CZ1A")
+                claim(c.id, null)
+                assertFailsWith<Exception> { claim(c.id, "CZ1a") }
+                // "other" numbers have no scope: any number of them, with one value
+                repeat(2) {
+                    s.companies.addNumber(a.id, CreateCompanyNumber("other", "1", "CZ"), {})
+                    s.companies.addNumber(b.id, CreateCompanyNumber("other", "1", "CZ"), {})
+                }
+                // a number without a country is still unique
+                s.companies.addNumber(a.id, CreateCompanyNumber("lei", "L1"), {})
+                assertEquals(
+                    listOf("Parties.Company.NumberExists"),
+                    codes { s.companies.addNumber(b.id, CreateCompanyNumber("lei", "l 1"), {}) },
+                )
+                assertEquals(
+                    3,
+                    s.companies
+                        .getRequired(a.id)
+                        .numbers.size,
+                )
+            }
+        }
+
+        @Test
+        @Trait("requirement", "C6")
+        @Trait("requirement", "C8")
+        fun `duplicates and further numbers are filtered and searched in the database, within the tenant`() {
+            TenantContext.inTenant(tenantB) { taxed("1") }
+            inA {
+                val first = s.companies.create(CreateCompany("A", "legalEntity", taxNumber = "1", country = "CZ"))
+                val twin = s.companies.create(CreateCompany("B", "legalEntity", taxNumber = "2", country = "CZ"))
+                assertEquals(0, s.companies.count(true, true))
+                jdbc.update("update parties_company set tax_key = 'CZ1', tax_claim = null where id = ?", bind(twin.id))
+                assertEquals(2, s.companies.count(true, true))
+                assertEquals(
+                    setOf(first.id, twin.id),
+                    s.companies
+                        .list(10, null, true, true)
+                        .items
+                        .map { it.id }
+                        .toSet(),
+                )
+                assertEquals(listOf(first.id, twin.id), s.companies.searchCompanies("CZ 1", 10, false, true).map { it.id })
+                s.companies.addNumber(first.id, CreateCompanyNumber("vat", "DE5556", "DE"), {})
+                s.companies.addNumber(twin.id, CreateCompanyNumber("tax", "42", "DE"), {})
+                assertEquals(listOf(first.id), s.companies.searchCompanies("5556", 10, false).map { it.id })
+                assertEquals(listOf(twin.id), s.companies.searchCompanies("4 2", 10, false).map { it.id })
+                assertEquals("Parties.Company.TaxNumberExists", codes { taxed("DE5556") }.single())
+            }
+        }
+
+        @Test
+        @Trait("requirement", "C8")
+        @Trait("requirement", "D3")
+        fun `a number is changed and removed in the database, and erasure removes what is left`() =
+            inA {
+                val c = company()
+                s.companies.addNumber(c.id, CreateCompanyNumber("tax", "1", "DE"), {})
+                s.companies.addNumber(c.id, CreateCompanyNumber("eori", "2", "DE"), {})
+                val (tax, eori) =
+                    s.companies
+                        .getRequired(c.id)
+                        .numbers
+                        .map { it.id }
+                s.companies.updateNumber(c.id, tax, mapOf("value" to "9", "country" to "AT"), {})
+                assertEquals(
+                    "tax:AT",
+                    s.companies
+                        .getRequired(c.id)
+                        .numbers
+                        .first()
+                        .uniqueScope,
+                )
+                s.companies.removeNumber(c.id, eori, {})
+                assertEquals(
+                    1,
+                    s.companies
+                        .getRequired(c.id)
+                        .numbers.size,
+                )
+                s.erasure.eraseCompany(c.id) {}
+                assertEquals(0, jdbc.queryForObject("select count(*) from parties_company_number", Int::class.java))
+            }
+
+        @Test
+        @Trait("requirement", "D6")
+        fun `erasure clears the positions in the database and gives the memberships a new version`() =
+            inA {
+                val person = s.people.create(CreatePerson("Jan", "Nowak"))
+                val membership =
+                    s.memberships.create(
+                        CreateMembership(
+                            company().id,
+                            person.id,
+                            s.names
+                                .seed()
+                                .first()
+                                .id,
+                            LocalDate.parse("2026-01-01"),
+                            "Head",
+                        ),
+                    )
+                s.erasure.erasePerson(person.id) {}
+                val read = s.memberships.getRequired(membership.id)
+                assertNull(read.position)
+                assertNotEquals(membership.version, read.version)
+            }
+
+        @Test
+        @Trait("requirement", "K5")
+        @Trait("requirement", "K6")
+        fun `two writer calls with one id create one record, and an id of another tenant is a conflict`() {
+            repeat(ROUNDS) {
+                val id = UUID.randomUUID()
+                val pool = Executors.newFixedThreadPool(2)
+                val barrier = CyclicBarrier(2)
+                val results =
+                    (1..2)
+                        .map {
+                            pool.submit(
+                                Callable {
+                                    barrier.await()
+                                    inA { s.writer.createCompany(id, NewCompany("W", "legalEntity", taxNumber = "$id", country = "CZ")) }
+                                },
+                            )
+                        }.map { it.get(60, TimeUnit.SECONDS) }
+                pool.shutdown()
+                assertEquals(results[0], results[1])
+                assertEquals(
+                    listOf("Parties.Request.Conflict"),
+                    TenantContext.inTenant(tenantB) { codes { s.writer.createCompany(id, NewCompany("W", "legalEntity")) } },
+                )
+            }
+            assertEquals(ROUNDS, inA { s.companies.count(true) }.toInt())
+        }
     }

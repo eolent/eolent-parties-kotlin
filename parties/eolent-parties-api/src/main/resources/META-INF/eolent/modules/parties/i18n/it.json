@@ -1,7 +1,12 @@
 {
   "Parties.Company.RegistrationNumberExists.Detail": "In questo paese esiste già un’azienda con questo numero di registrazione.",
-  "Parties.Company.TaxNumberExists.Detail": "In questo paese esiste già un’azienda con questo numero fiscale.",
+  "Parties.Company.TaxNumberExists.Detail": "Esiste già un’azienda con questo numero fiscale.",
   "Parties.Company.Erased.Detail": "L’azienda è stata cancellata definitivamente e non può essere ripristinata.",
+  "Parties.Company.NumberExists.Detail": "Un’azienda ha già questo numero.",
+  "Parties.Company.NumberTypeExists.Detail": "L’azienda ha già un numero di questo tipo per questo paese.",
+  "Parties.Company.NumberRaced.Detail": "Un’altra richiesta ha appena aggiunto questo numero.",
+  "Parties.Company.NumberTypeRaced.Detail": "Un’altra richiesta ha appena aggiunto all’azienda un numero di questo tipo e paese.",
+  "Parties.Company.PersonNotActive.Detail": "La persona è disattivata e non può essere collegata a un’azienda.",
   "Parties.Company.PersonNotFound.Detail": "La persona non esiste o è stata cancellata definitivamente.",
   "Parties.Company.PersonAlreadyLinked.Detail": "La persona è già collegata a un’altra azienda.",
   "Parties.Address.PrimaryCannotBeCleared.Detail": "L’indirizzo principale non può essere disattivato. Imposti invece un altro indirizzo come principale.",
@@ -26,7 +31,7 @@
   "Parties.Legacy.Erased.Detail": "Un record con questo identificativo legacy è stato cancellato definitivamente e non viene caricato di nuovo.",
   "Parties.Request.Conflict.Detail": "Un’altra richiesta ha modificato gli stessi dati nello stesso momento; ripeta la richiesta.",
   "Parties.Company.RegistrationNumberRaced.Detail": "Un’altra richiesta ha appena creato un’azienda con questo numero di registrazione in questo paese.",
-  "Parties.Company.TaxNumberRaced.Detail": "Un’altra richiesta ha appena creato un’azienda con questo numero fiscale in questo paese.",
+  "Parties.Company.TaxNumberRaced.Detail": "Un’altra richiesta ha appena creato un’azienda con questo numero fiscale.",
   "Parties.Company.PersonLinkRaced.Detail": "Un’altra richiesta ha appena collegato questa persona a un’azienda.",
   "Parties.Person.EmailRaced.Detail": "Un’altra richiesta ha appena creato una persona con questo indirizzo e-mail.",
   "Parties.RelationshipName.CodeRaced.Detail": "Un’altra richiesta ha appena creato un nome di relazione con questo codice."

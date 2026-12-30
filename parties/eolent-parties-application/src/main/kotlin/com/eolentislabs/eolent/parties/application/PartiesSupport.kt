@@ -9,6 +9,7 @@ import com.eolentislabs.eolent.kernel.persistence.UniqueViolationException
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.parties.domain.Company
 import com.eolentislabs.eolent.parties.domain.CompanyAddress
+import com.eolentislabs.eolent.parties.domain.CompanyNumber
 import com.eolentislabs.eolent.parties.domain.Membership
 import com.eolentislabs.eolent.parties.domain.Person
 import com.eolentislabs.eolent.parties.domain.RelationshipName
@@ -51,6 +52,9 @@ internal object PartiesTransactions {
         mapOf(
             "uq_parties_company_registration" to ("Parties.Company.RegistrationNumberRaced" to "registrationNumber"),
             "uq_parties_company_tax" to ("Parties.Company.TaxNumberRaced" to "taxNumber"),
+            "uq_parties_company_tax_claim" to ("Parties.Company.TaxNumberRaced" to "taxNumber"),
+            "uq_parties_company_number_type" to ("Parties.Company.NumberTypeRaced" to "type"),
+            "uq_parties_company_number_value" to ("Parties.Company.NumberRaced" to "value"),
             "uq_parties_company_person" to ("Parties.Company.PersonLinkRaced" to "personId"),
             "uq_parties_person_email" to ("Parties.Person.EmailRaced" to "email"),
             "uq_parties_relationship_name_code" to ("Parties.RelationshipName.CodeRaced" to "code"),
@@ -82,8 +86,10 @@ internal class PartiesAudit(
         // The `sensitiveProperties` of the module's manifest (PRD D3: the log holds no personal fact of a party); a test compares them.
         val SENSITIVE =
             mapOf(
-                "Company" to listOf("name", "registrationNumber", "taxNumber", "email", "phone", "note"),
+                "Company" to
+                    listOf("name", "registrationNumber", "taxNumber", "taxKey", "taxClaim", "email", "phone", "note"),
                 "CompanyAddress" to listOf("line1", "line2", "city", "postalCode", "region"),
+                "CompanyNumber" to listOf("value", "valueKey", "label"),
                 "Person" to listOf("firstName", "lastName", "title", "email", "phone", "note"),
                 "Membership" to listOf("position"),
             )
@@ -101,6 +107,8 @@ internal class PartiesAudit(
                 "name" to c.name,
                 "registrationNumber" to c.registrationNumber,
                 "taxNumber" to c.taxNumber,
+                "taxKey" to c.taxKey,
+                "taxClaim" to c.taxClaim,
                 "country" to c.country,
                 "email" to c.email,
                 "phone" to c.phone,
@@ -125,6 +133,19 @@ internal class PartiesAudit(
                 "country" to a.country,
                 "isPrimary" to a.isPrimary,
                 "createdAt" to a.createdAt,
+            )
+
+        fun snapshot(n: CompanyNumber): ObjectNode =
+            node(
+                "id" to n.id,
+                "companyId" to n.companyId,
+                "type" to n.type,
+                "value" to n.value,
+                "valueKey" to n.valueKey,
+                "country" to n.country,
+                "label" to n.label,
+                "uniqueScope" to n.uniqueScope,
+                "createdAt" to n.createdAt,
             )
 
         fun snapshot(p: Person): ObjectNode =

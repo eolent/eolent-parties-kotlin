@@ -34,6 +34,12 @@ internal fun includeDeactivated(request: ListRequest): Boolean {
     return deactivated
 }
 
+/** `filter[duplicateTaxNumber]`: `true` keeps the companies whose tax number another company has (PRD C6); `false` by default. */
+internal fun duplicateTaxNumber(request: ListRequest): Boolean {
+    val flags = request.equal["duplicateTaxNumber"]?.map { it.toString() } ?: listOf("false")
+    return flags.singleOrNull()?.toBooleanStrictOrNull() ?: throw invalidParameter("filter[duplicateTaxNumber]")
+}
+
 /** The cursor's position: the creation time and the id of the last item of the previous page. */
 internal fun position(request: ListRequest): ListPosition? {
     val values = request.after.takeIf { it.isNotEmpty() } ?: return null
