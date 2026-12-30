@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Cette personne a déjà un rattachement avec la même relation dans cette entreprise sur cette période : {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Une personne portant le même nom occupe déjà ce rôle dans cette entreprise sur cette période : {existingId}. S’il s’agit d’une personne différente, confirmez-le d’abord.",
   "Parties.Membership.ReportsToItself.Detail": "Un rattachement ne peut pas dépendre de lui-même.",
+  "Parties.Membership.ManagerEnded.Detail": "Le rattachement du responsable prend fin avant celui-ci.",
   "Parties.Membership.ManagerNotInCompany.Detail": "Le responsable n’est pas un rattachement de cette entreprise.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Un rattachement ne peut pas dépendre de l’un de ses propres subordonnés.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "Le rattachement a encore des subordonnés après ce jour : {subordinateIds}. Rattachez-les à un autre responsable ou terminez-les d’abord.",

@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Ta osoba ma już przynależność z tą samą relacją w tej firmie w tym okresie: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Osoba o tej samej nazwie pełni już tę rolę w tej firmie w tym okresie: {existingId}. Jeśli jest to inna osoba, najpierw to potwierdź.",
   "Parties.Membership.ReportsToItself.Detail": "Przynależność nie może podlegać samej sobie.",
+  "Parties.Membership.ManagerEnded.Detail": "Przynależność przełożonego kończy się wcześniej niż ta.",
   "Parties.Membership.ManagerNotInCompany.Detail": "Przełożony nie jest przynależnością w tej firmie.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Przynależność nie może podlegać własnemu podwładnemu.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "Przynależność ma nadal podwładnych po tym dniu: {subordinateIds}. Przypisz ich do innego przełożonego lub najpierw zakończ ich przynależność.",

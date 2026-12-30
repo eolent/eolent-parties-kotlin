@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Deze persoon heeft in deze periode al een lidmaatschap met dezelfde relatie in dit bedrijf: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Een persoon met dezelfde naam vervult deze rol in deze periode al in dit bedrijf: {existingId}. Als het om een andere persoon gaat, bevestig dit dan eerst.",
   "Parties.Membership.ReportsToItself.Detail": "Een lidmaatschap kan niet aan zichzelf rapporteren.",
+  "Parties.Membership.ManagerEnded.Detail": "Het lidmaatschap van de manager eindigt eerder dan dit.",
   "Parties.Membership.ManagerNotInCompany.Detail": "De manager is geen lidmaatschap van dit bedrijf.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Een lidmaatschap kan niet aan een van zijn eigen ondergeschikten rapporteren.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "Het lidmaatschap heeft na deze dag nog ondergeschikten: {subordinateIds}. Wijs hen aan een andere manager toe of beëindig ze eerst.",

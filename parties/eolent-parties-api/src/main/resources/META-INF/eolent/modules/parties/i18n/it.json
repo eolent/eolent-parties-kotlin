@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Questa persona ha già un’appartenenza con la stessa relazione in questa azienda in questo periodo: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Una persona con lo stesso nome ricopre già questo ruolo in questa azienda in questo periodo: {existingId}. Se si tratta di un’altra persona, la confermi prima.",
   "Parties.Membership.ReportsToItself.Detail": "Un’appartenenza non può riportare a se stessa.",
+  "Parties.Membership.ManagerEnded.Detail": "L’appartenenza del responsabile termina prima di questa.",
   "Parties.Membership.ManagerNotInCompany.Detail": "Il responsabile non è un’appartenenza di questa azienda.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Un’appartenenza non può riportare a una propria subordinata.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "L’appartenenza ha ancora subordinate dopo questo giorno: {subordinateIds}. Le assegni a un altro responsabile o le termini prima.",
