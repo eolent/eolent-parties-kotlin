@@ -172,6 +172,11 @@ public class MembershipService(
             val membership = getRequired(id).also(precondition)
             val end = request.validTo
             if (end == null || end < membership.validFrom) Refusals.invalid("validTo")
+            // M6: an ended membership that is made to last longer must still end with its manager.
+            // One that is still open gets shorter here, so any end is accepted: with a manager that ended before this
+            // rule held, a true later date could not be written otherwise.
+            val until = membership.validTo
+            if (until != null && end > until) requireManagerLasts(membership.reportsToMembershipId, end, "validTo")
             val staying = store.subordinatesOf(membership.id).filter { it.validTo == null || it.validTo!! > end }
             if (staying.isNotEmpty()) {
                 // The ids of the subordinates are named by the message (a kernel gap: no item arguments yet).
@@ -201,6 +206,7 @@ public class MembershipService(
                     null,
                     membership.id,
                 )
+                requireManagerLasts(membership.reportsToMembershipId, null, "reportsToMembershipId")
                 val before = PartiesAudit.snapshot(membership)
                 membership.validTo = null
                 changed(outbox, membership, before, UPDATED)
@@ -323,6 +329,26 @@ public class MembershipService(
             if (up == membership.id) Refusals.refuse("Parties.Membership.ReportsToItsSubordinate", "reportsToMembershipId")
             up = all[up]?.reportsToMembershipId
         }
+        requireLasts(all.getValue(managerId), membership.validTo, "reportsToMembershipId")
+    }
+
+    // PRD M6 from the other side: nobody is put, or kept longer, under a membership that ends before theirs, so that no
+    // one in force reports to one that is not.
+    private fun requireManagerLasts(
+        managerId: UUID?,
+        until: LocalDate?,
+        field: String,
+    ) {
+        requireLasts(managerId?.let { store.find(it) } ?: return, until, field)
+    }
+
+    private fun requireLasts(
+        manager: Membership,
+        until: LocalDate?,
+        field: String,
+    ) {
+        val ends = manager.validTo ?: return
+        if (until == null || until > ends) Refusals.refuse("Parties.Membership.ManagerEnded", field)
     }
 
     private fun changed(
