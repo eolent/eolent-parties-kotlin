@@ -3,6 +3,7 @@ package com.eolentislabs.eolent.parties.load
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.load.LoadRecord
+import com.eolentislabs.eolent.load.LoadUniqueRule
 import com.eolentislabs.eolent.load.LoadWriter
 import com.eolentislabs.eolent.parties.application.LegacyKeyHasher
 import com.eolentislabs.eolent.parties.application.LoadAddress
@@ -13,6 +14,7 @@ import com.eolentislabs.eolent.parties.application.LoadPerson
 import com.eolentislabs.eolent.parties.application.LoadRelationshipName
 import com.eolentislabs.eolent.parties.application.PartiesLoading
 import com.eolentislabs.eolent.parties.application.RelationshipNameService
+import com.eolentislabs.eolent.parties.domain.PartyText
 import com.eolentislabs.eolent.parties.infrastructure.PartiesRecordTypes
 import com.eolentislabs.eolent.parties.infrastructure.PartiesStores
 import org.springframework.beans.factory.ObjectProvider
@@ -21,6 +23,11 @@ import org.springframework.context.annotation.Configuration
 import java.time.Clock
 
 private const val MODULE = "parties"
+
+private fun sameNumber(
+    field: String,
+    code: String,
+): LoadUniqueRule = LoadUniqueRule(listOf("country", field), code) { PartyText.number(it).orEmpty() }
 
 private val LoadRecord.marker: LoadMarker get() = { code, field -> mark(code, field) }
 
@@ -63,6 +70,12 @@ public class PartiesLoadConfiguration {
             create = { request, record -> loading.createCompany(request, record.legacyId, record.marker) },
             mayMark = PartiesLoading.COMPANY_MARKS,
             update = { request, record -> loading.updateCompany(record.id, request, record.marker) },
+            // What a create refuses (PRD C3): the numbers of one country, compared as they are stored.
+            unique =
+                listOf(
+                    sameNumber("registrationNumber", "Parties.Company.RegistrationNumberExists"),
+                    sameNumber("taxNumber", "Parties.Company.TaxNumberExists"),
+                ),
         )
 
     @Bean

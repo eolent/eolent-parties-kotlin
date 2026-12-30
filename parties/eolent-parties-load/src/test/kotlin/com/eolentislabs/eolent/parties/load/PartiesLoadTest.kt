@@ -5,6 +5,7 @@ import com.eolentislabs.eolent.kernel.tenancy.TenantContext
 import com.eolentislabs.eolent.load.FolderLoadSource
 import com.eolentislabs.eolent.load.LoadKey
 import com.eolentislabs.eolent.load.LoadMapping
+import com.eolentislabs.eolent.load.LoadPlanRequest
 import com.eolentislabs.eolent.load.LoadProgram
 import com.eolentislabs.eolent.load.LoadRequest
 import com.eolentislabs.eolent.load.LoadResult
@@ -310,6 +311,34 @@ class PartiesLoadTest {
         assertEquals(2, count("parties_person"))
         assertEquals(0, count("parties_person where first_name = 'Jana'"))
         assertEquals(1, result.entries.single { it.entity == "Parties.Person" }.erased)
+    }
+
+    @Test
+    fun `a plan names the numbers that are one once they are stored`() {
+        write(
+            "firms",
+            firm(1, "Acme", "12 34", "CZ-555"),
+            firm(2, "Acme again", "1234", "cz 555"),
+            firm(3, "Dash", "-", "."),
+            firm(4, "Dot", ".", "-"),
+            firm(5, "Abroad", "1234", "CZ555", country = "SK"),
+        )
+        listOf("places", "people", "roles", "jobs").forEach { write(it) }
+
+        val plan =
+            bean<LoadRunnerFactory>()
+                .runner()
+                .plan(LoadPlanRequest(LoadMapping.parse(MAPPING), FolderLoadSource(folder), TENANT))
+
+        assertEquals(
+            listOf(
+                "country+registrationNumber old:firms:1 old:firms:2",
+                "country+taxNumber old:firms:1 old:firms:2",
+            ),
+            plan.repeated.map { "${it.fields.joinToString("+")} ${it.legacyIds.joinToString(" ")}" }.sorted(),
+        )
+        assertEquals(listOf("old:firms:2"), plan.rejected.map { it.legacyId })
+        assertEquals(plan.rejected.map { it.legacyId }, run().rejected.map { it.legacyId })
     }
 
     @Test
