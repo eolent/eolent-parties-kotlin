@@ -716,10 +716,10 @@ internal class JpaErasureStore(
         keyHash: String,
     ) = em.find(TombstoneRow::class.java, TombstoneKey(entityType, keyHash)) != null
 
-    override fun removePairsOf(personId: UUID) {
+    override fun removePairsOf(personId: UUID): Int {
         // The rows of the pair table are removed before the person is written: a bulk statement, confined to the tenant like any other.
         em.flush()
-        em
+        return em
             .createQuery(
                 "delete from DistinctPairRow p where p.personAId = :id or p.personBId = :id",
             ).setParameter("id", personId)

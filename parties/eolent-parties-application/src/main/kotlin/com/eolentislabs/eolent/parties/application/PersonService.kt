@@ -55,7 +55,7 @@ public class PersonService(
         // Added before the namesake check: a confirmed pair points at this person, so the row must exist when the pair is written.
         person.version = newVersion()
         store.add(person)
-        checkNamesakes(person, request.confirmDistinct)
+        checkNamesakes(outbox, person, request.confirmDistinct)
         outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
         audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person))
         return person
@@ -80,7 +80,7 @@ public class PersonService(
             val candidate = Person(person.id, person.createdAt)
             draft.applyTo(candidate)
             if (candidate.email != person.email) refuseEmail(candidate)
-            if (candidate.nameKey != person.nameKey) checkNamesakes(candidate, patch.get("confirmDistinct") == "true")
+            if (candidate.nameKey != person.nameKey) checkNamesakes(outbox, candidate, patch.get("confirmDistinct") == "true")
             val before = PartiesAudit.snapshot(person)
             draft.applyTo(person)
             changed(outbox, person, before, UPDATED)
@@ -161,8 +161,9 @@ public class PersonService(
     }
 
     // A namesake is refused unless the caller may confirm and did; a confirmed pair is stored in both directions with the user and
-    // the time (PRD P3).
+    // the time and written to the audit log (PRD P3).
     private fun checkNamesakes(
+        outbox: Outbox,
         person: Person,
         confirm: Boolean,
     ) {
@@ -177,8 +178,10 @@ public class PersonService(
         val user = confirmer.confirmer() ?: throw PlatformException(PlatformErrors.FORBIDDEN)
         val now = clock.instant()
         for (other in unconfirmed) {
-            store.addPair(PersonDistinctPair(person.id, other.id, user, now))
-            store.addPair(PersonDistinctPair(other.id, person.id, user, now))
+            for (pair in listOf(PersonDistinctPair(person.id, other.id, user, now), PersonDistinctPair(other.id, person.id, user, now))) {
+                store.addPair(pair)
+                audit.confirmed(outbox, pair)
+            }
         }
     }
 

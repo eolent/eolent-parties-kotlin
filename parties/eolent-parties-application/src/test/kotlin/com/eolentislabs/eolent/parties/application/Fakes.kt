@@ -378,8 +378,10 @@ class MemoryErasure(
         keyHash: String,
     ) = (entityType to keyHash) in tombstones
 
-    override fun removePairsOf(personId: UUID) {
+    override fun removePairsOf(personId: UUID): Int {
+        val before = people.pairs.size
         people.pairs.removeAll { it.personAId == personId || it.personBId == personId }
+        return before - people.pairs.size
     }
 }
 

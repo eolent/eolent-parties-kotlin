@@ -115,7 +115,7 @@ public class ErasureService(
             person.erasedAt = now
             person.updatedAt = now
             person.version = newVersion()
-            erasure.removePairsOf(person.id)
+            repeat(erasure.removePairsOf(person.id)) { audit.pairRemoved(outbox) }
             clearPositions(outbox, person.id, now)
             outbox.publish(PERSON_ERASED, ErasedEventData(person.id), person.id.toString())
             audit.change(
