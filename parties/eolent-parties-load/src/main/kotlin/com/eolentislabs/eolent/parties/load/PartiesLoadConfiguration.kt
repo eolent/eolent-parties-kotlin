@@ -97,6 +97,11 @@ public class PartiesLoadConfiguration {
             LoadPerson::class,
             create = { request, record -> loading.createPerson(request, record.legacyId, record.marker) },
             mayMark = PartiesLoading.PERSON_MARKS,
+            // The database holds the address as it is stored; rows that differ in case or outer spaces are one.
+            unique =
+                listOf(
+                    LoadUniqueRule(listOf("email"), "Parties.Person.EmailExists") { PartyText.email(it).orEmpty() },
+                ),
             update = { request, record -> loading.updatePerson(record.id, request, record.marker) },
         )
 
@@ -108,6 +113,10 @@ public class PartiesLoadConfiguration {
             PartiesRecordTypes.relationshipName,
             LoadRelationshipName::class,
             create = { request, record -> loading.createRelationshipName(request, record.legacyId) },
+            unique =
+                listOf(
+                    LoadUniqueRule(listOf("code"), "Parties.RelationshipName.CodeExists") { PartyText.clean(it).orEmpty() },
+                ),
         )
 
     @Bean

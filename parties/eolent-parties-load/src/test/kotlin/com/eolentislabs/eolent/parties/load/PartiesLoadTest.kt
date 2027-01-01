@@ -314,7 +314,7 @@ class PartiesLoadTest {
     }
 
     @Test
-    fun `a plan names the numbers that are one once they are stored`() {
+    fun `a plan names the values that are one once they are stored`() {
         write(
             "firms",
             firm(1, "Acme", "12 34", "CZ-555"),
@@ -323,7 +323,13 @@ class PartiesLoadTest {
             firm(4, "Dot", ".", "-"),
             firm(5, "Abroad", "1234", "CZ555", country = "SK"),
         )
-        listOf("places", "people", "roles", "jobs").forEach { write(it) }
+        listOf("places", "jobs").forEach { write(it) }
+        write("people", person(1, "Jana", "Novak", "Jana@Example.com"), person(2, "Eva", "Mala", " jana@example.com"))
+        write(
+            "roles",
+            mapOf("id" to 1, "code" to "driver", "label" to "Driver", "lang" to "en"),
+            mapOf("id" to 2, "code" to "driver ", "label" to "Driver too", "lang" to "en"),
+        )
 
         val plan =
             bean<LoadRunnerFactory>()
@@ -332,13 +338,28 @@ class PartiesLoadTest {
 
         assertEquals(
             listOf(
+                "code old:roles:1 old:roles:2",
                 "country+registrationNumber old:firms:1 old:firms:2",
                 "country+taxNumber old:firms:1 old:firms:2",
+                "email old:people:1 old:people:2",
             ),
             plan.repeated.map { "${it.fields.joinToString("+")} ${it.legacyIds.joinToString(" ")}" }.sorted(),
         )
-        assertEquals(listOf("old:firms:2"), plan.rejected.map { it.legacyId })
-        assertEquals(plan.rejected.map { it.legacyId }, run().rejected.map { it.legacyId })
+        val rejected = listOf("old:firms:2", "old:people:2", "old:roles:2")
+        assertEquals(rejected, plan.rejected.map { it.legacyId.orEmpty() }.sorted())
+        val result = run()
+        assertEquals(rejected, result.rejected.map { it.legacyId.orEmpty() }.sorted())
+        // The plan says the code that the run gives.
+        assertEquals(
+            result.rejected
+                .filter { it.entity != "Parties.Company" }
+                .map { it.code }
+                .sorted(),
+            plan.repeated
+                .filter { it.entity != "Parties.Company" }
+                .map { it.code }
+                .sorted(),
+        )
     }
 
     @Test
