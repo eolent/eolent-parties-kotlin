@@ -324,6 +324,11 @@ internal class JpaPersonStore(
         return em.query(jpql, PersonRow::class.java, *parameters.toTypedArray(), limit = limit).map(::toPerson)
     }
 
+    override fun findByEmails(emails: Collection<String>): List<Pair<String, UUID>> =
+        em
+            .query("select r.email, r.id from PersonRow r where r.email in :e", Array<Any>::class.java, "e" to emails)
+            .map { it[0] as String to it[1] as UUID }
+
     override fun findByEmail(
         email: String,
         except: UUID?,

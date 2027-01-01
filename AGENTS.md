@@ -36,6 +36,10 @@ Layer rules (checked by `ArchitectureTest`): the domain and the contracts import
 6. This repository is public. A file, test or commit message names no customer, employer, internal project or private repository, and holds no path of a machine.
 7. Before you build a new feature, check the hub's [list of planned commercial add-ons](https://github.com/eolent/eolent/blob/main/docs/free-and-commercial.md#planned-commercial-add-ons). A feature on it is not added to the open-source repositories; tell the person you work for instead (hub [ADR 0028](https://github.com/eolent/eolent/blob/main/docs/adr/0028-commercial-features-and-contributions.md)).
 
+## Import
+
+`PartiesImports` (the api module) says what a row of an imported company or person is (hub `spec/import.md`); the kernel does the rest. A row is the body of the create request and goes through the create use case, so a new rule of a create holds for imports without a change there. A new property of a create request is added to the properties and the reader of its row. The key that skips an existing record is the registration number with its country, and the e-mail address of a person. A create that gets an effect outside the unit of work (a message, a file, a call) may not stay importable.
+
 ## Checks before proposing a change
 
 ```bash

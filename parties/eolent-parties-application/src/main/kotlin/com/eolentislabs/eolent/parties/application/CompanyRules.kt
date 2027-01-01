@@ -26,7 +26,33 @@ public data class CreateCompany(
     val note: String? = null,
     /** The person who is the same human, only for the kind naturalPerson (PRD C4, C7); linking needs `Parties.People.Read`. */
     val personId: UUID? = null,
-)
+    /**
+     * The first line of the primary address. When any field of the address is filled, the company gets it as its registered
+     * office (PRD C2), and the first line, the city and the country are required.
+     */
+    val addressLine1: String? = null,
+    val addressLine2: String? = null,
+    val addressCity: String? = null,
+    val addressPostalCode: String? = null,
+    val addressRegion: String? = null,
+    /** The country of that address, ISO 3166-1 alpha-2; it is not taken from [country]. */
+    val addressCountry: String? = null,
+) {
+    /** The address a creation request carries, or null when it carries none. */
+    internal fun address(): AddressDraft? {
+        val fields = listOf(addressLine1, addressLine2, addressCity, addressPostalCode, addressRegion, addressCountry)
+        if (fields.all { it.isNullOrBlank() }) return null
+        return AddressDraft(
+            AddressTypes.REGISTERED_OFFICE,
+            addressLine1,
+            addressLine2,
+            addressCity,
+            addressPostalCode,
+            addressRegion,
+            addressCountry,
+        )
+    }
+}
 
 /** What a client sends to add an address to a company (PRD C2). The first address of a company is primary whatever is sent. */
 public data class CreateAddress(
@@ -52,6 +78,8 @@ internal class CompanyDraft(
     var language: String? = null,
     var note: String? = null,
     var personId: String? = null,
+    /** The address of a creation request; a patch has no such names. */
+    val address: AddressDraft? = null,
 ) {
     fun validate() {
         val v = Violations()
@@ -71,6 +99,8 @@ internal class CompanyDraft(
         val link = personId
         v.check("personId", link == null || parseId(link) != null)
         v.check("personId", link == null || kind == CompanyKinds.NATURAL_PERSON)
+        // The rules of an address (C2), each failure on the name the field has in the request of a company.
+        address?.collect(v) { "address" + it.replaceFirstChar(Char::uppercaseChar) }
         v.throwIfAny()
     }
 
@@ -111,6 +141,7 @@ internal class CompanyDraft(
                 request.language,
                 request.note,
                 request.personId?.toString(),
+                request.address(),
             )
 
         fun from(
@@ -149,14 +180,22 @@ internal class AddressDraft(
 ) {
     fun validate() {
         val v = Violations()
-        if (v.required("type", type)) v.check("type", type in AddressTypes.all)
-        if (v.required("line1", line1)) v.tooLong("line1", line1, LINE)
-        v.tooLong("line2", line2, LINE)
-        if (v.required("city", city)) v.tooLong("city", city, CITY)
-        v.tooLong("postalCode", postalCode, POSTAL_CODE)
-        v.tooLong("region", region, CITY)
-        if (v.required("country", country)) v.check("country", COUNTRY.matches(country!!.trim()))
+        collect(v) { it }
         v.throwIfAny()
+    }
+
+    /** The rules of an address, each failure on the name [at] gives its field. */
+    fun collect(
+        v: Violations,
+        at: (String) -> String,
+    ) {
+        if (v.required(at("type"), type)) v.check(at("type"), type in AddressTypes.all)
+        if (v.required(at("line1"), line1)) v.tooLong(at("line1"), line1, LINE)
+        v.tooLong(at("line2"), line2, LINE)
+        if (v.required(at("city"), city)) v.tooLong(at("city"), city, CITY)
+        v.tooLong(at("postalCode"), postalCode, POSTAL_CODE)
+        v.tooLong(at("region"), region, CITY)
+        if (v.required(at("country"), country)) v.check(at("country"), COUNTRY.matches(country!!.trim()))
     }
 
     fun applyTo(address: CompanyAddress) {

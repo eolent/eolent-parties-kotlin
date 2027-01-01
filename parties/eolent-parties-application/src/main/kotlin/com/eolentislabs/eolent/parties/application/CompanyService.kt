@@ -62,6 +62,14 @@ public class CompanyService(
         company.taxClaim = company.taxKey
         company.personId?.let { checkPersonLink(company, it) }
         company.version = newVersion()
+        // The one address a creation can carry (PRD C2): the primary one, part of the creation of the company.
+        draft.address?.let { fields ->
+            val address = CompanyAddress(ids.next(), company.id, clock.instant())
+            fields.applyTo(address)
+            address.isPrimary = true
+            company.addresses.add(address)
+            audit.change(outbox, "CompanyAddress", AuditKind.CREATE, address.id, null, PartiesAudit.snapshot(address))
+        }
         store.add(company)
         publish(outbox, CREATED, company)
         audit.change(outbox, "Company", AuditKind.CREATE, company.id, null, PartiesAudit.snapshot(company))
