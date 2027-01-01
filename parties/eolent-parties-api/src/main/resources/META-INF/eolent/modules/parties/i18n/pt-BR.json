@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Esta pessoa já tem um vínculo com a mesma relação nesta empresa neste período: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Uma pessoa com o mesmo nome já exerce esta função nesta empresa neste período: {existingId}. Se for outra pessoa, confirme primeiro.",
   "Parties.Membership.ReportsToItself.Detail": "Um vínculo não pode se reportar a si mesmo.",
+  "Parties.Membership.ManagerEnded.Detail": "O vínculo do gestor termina antes deste.",
   "Parties.Membership.ManagerNotInCompany.Detail": "O gestor não é um vínculo desta empresa.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Um vínculo não pode se reportar a um de seus próprios subordinados.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "O vínculo ainda tem subordinados após este dia: {subordinateIds}. Aponte-os para outro gestor ou encerre-os primeiro.",

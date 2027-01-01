@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Diese Person hat in diesem Unternehmen in diesem Zeitraum bereits eine Zugehörigkeit mit derselben Beziehung: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Eine Person mit demselben Namen hat diese Rolle in diesem Unternehmen in diesem Zeitraum bereits inne: {existingId}. Wenn es sich um einen anderen Menschen handelt, bestätigen Sie dies zuerst.",
   "Parties.Membership.ReportsToItself.Detail": "Eine Zugehörigkeit kann nicht an sich selbst berichten.",
+  "Parties.Membership.ManagerEnded.Detail": "Die Zugehörigkeit der Führungskraft endet vor dieser.",
   "Parties.Membership.ManagerNotInCompany.Detail": "Die Führungskraft ist keine Zugehörigkeit dieses Unternehmens.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Eine Zugehörigkeit kann nicht an eine ihrer eigenen untergeordneten Zugehörigkeiten berichten.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "Die Zugehörigkeit hat nach diesem Tag noch untergeordnete Zugehörigkeiten: {subordinateIds}. Weisen Sie diese einer anderen Führungskraft zu oder beenden Sie sie zuerst.",

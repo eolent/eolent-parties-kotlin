@@ -16,6 +16,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Changed
 
+- **Nobody is put or kept under a membership that ends before theirs** (PRD M6): creating a membership under an ended manager, moving one there, extending it past the manager's end or reopening it is refused with `Parties.Membership.ManagerEnded`, also when the manager is ended at the same moment. Memberships already in this state stay. **Calls that were accepted before are refused**, so an integration that writes memberships handles the new code.
 - **Erasing a person clears the position of their memberships** (PRD D6), and a position is not written for an erased person afterwards.
 - Linking a company to a person now needs `Parties.People.Read`, on a change too.
 - For code that implements the stores itself: `PersonStore` has `findByEmails`; `ErasureStore.removePairsOf` returns the number of rows it removed.

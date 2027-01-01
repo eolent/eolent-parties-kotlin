@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Tato osoba už má ve firmě ve stejném období stejný vztah: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Osoba se stejným jménem tuto roli ve firmě ve stejném období už zastává: {existingId}. Jde-li o jiného člověka, nejdřív to potvrďte.",
   "Parties.Membership.ReportsToItself.Detail": "Členství nemůže být podřízeno samo sobě.",
+  "Parties.Membership.ManagerEnded.Detail": "Členství nadřízeného končí dříve než toto.",
   "Parties.Membership.ManagerNotInCompany.Detail": "Nadřízený není členstvím v této firmě.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Členství nemůže být podřízeno vlastnímu podřízenému.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "Členství má po tomto dni ještě podřízené: {subordinateIds}. Přeřaďte je pod jiného nadřízeného nebo je nejdřív ukončete.",

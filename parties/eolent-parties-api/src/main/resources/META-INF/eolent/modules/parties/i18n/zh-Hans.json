@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "该个人在此期间已在该公司拥有相同关系的隶属关系：{existingId}。",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "同名的个人在此期间已在该公司担任此角色：{existingId}。如果这是另一个人，请先确认。",
   "Parties.Membership.ReportsToItself.Detail": "隶属关系不能向自己汇报。",
+  "Parties.Membership.ManagerEnded.Detail": "该上级的隶属关系早于本关系结束。",
   "Parties.Membership.ManagerNotInCompany.Detail": "该上级不是此公司的隶属关系。",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "隶属关系不能向自己的下属汇报。",
   "Parties.Membership.HasCurrentSubordinates.Detail": "该隶属关系在这一天之后仍有下属：{subordinateIds}。请将他们改为向其他上级汇报，或先结束他们的隶属关系。",

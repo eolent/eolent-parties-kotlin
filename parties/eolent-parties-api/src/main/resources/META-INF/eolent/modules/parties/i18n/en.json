@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "This person already has a membership with the same relationship in this company in this period: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "A person with the same name already holds this role in this company in this period: {existingId}. If this is a different human, confirm it first.",
   "Parties.Membership.ReportsToItself.Detail": "A membership cannot report to itself.",
+  "Parties.Membership.ManagerEnded.Detail": "The manager's membership ends before this one does.",
   "Parties.Membership.ManagerNotInCompany.Detail": "The manager is not a membership of this company.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "A membership cannot report to one of its own subordinates.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "The membership still has subordinates after this day: {subordinateIds}. Point them at another manager or end them first.",

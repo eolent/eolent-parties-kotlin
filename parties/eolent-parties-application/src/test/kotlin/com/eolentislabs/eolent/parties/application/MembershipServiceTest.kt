@@ -173,6 +173,47 @@ class MembershipServiceTest {
     }
 
     @Test
+    @Trait("requirement", "M6")
+    fun `nobody is put or kept under a membership that ends before theirs`() {
+        val boss = link()
+        w.memberships.end(boss.id, EndMembership(LocalDate.parse("2026-06-30")), w.none)
+        val eva = w.people.create(CreatePerson("Eva", "Kral"))
+        val ended = listOf("Parties.Membership.ManagerEnded")
+
+        assertEquals(ended, codes { link(person = eva.id, manager = boss.id) })
+        assertEquals(ended, codes { link(person = eva.id, to = "2026-07-01", manager = boss.id) })
+        val report = link(person = eva.id, to = "2026-06-30", manager = boss.id)
+
+        assertEquals(ended, codes { w.memberships.end(report.id, EndMembership(LocalDate.parse("2026-07-01")), w.none) })
+        assertEquals(ended, codes { w.memberships.reopen(report.id, w.none) })
+        w.memberships.end(report.id, EndMembership(LocalDate.parse("2026-05-31")), w.none)
+
+        val petr = w.people.create(CreatePerson("Petr", "Maly"))
+        val free = link(person = petr.id)
+        assertEquals(
+            ended,
+            codes { w.memberships.update(free.id, mapOf("reportsToMembershipId" to boss.id.toString()), w.none) },
+        )
+    }
+
+    @Test
+    @Trait("requirement", "D2")
+    fun `deactivating a company or a person leaves the memberships as they are`() {
+        val membership = link()
+        val version = membership.version
+
+        w.companies.deactivate(company.id, w.none)
+        w.people.deactivate(jan.id, w.none)
+
+        val kept = w.memberships.getRequired(membership.id)
+        assertEquals(null, kept.validTo)
+        assertEquals(version, kept.version)
+        assertEquals(listOf(membership.id), w.memberships.hierarchy(company.id, day, false).map { it.id })
+        assertEquals(listOf(membership.id), w.memberships.getForPerson(jan.id, day).map { it.id })
+    }
+
+    @Test
+    @Trait("requirement", "M7")
     fun `reads show what is in force on a day, or the history`() {
         val past = link(from = "2025-01-01", to = "2025-12-31")
         val current = link(from = "2026-01-01")

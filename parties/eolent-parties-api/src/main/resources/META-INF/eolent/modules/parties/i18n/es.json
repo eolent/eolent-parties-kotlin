@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "Esta persona ya tiene una pertenencia con la misma relación en esta empresa en este período: {existingId}.",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "Una persona con el mismo nombre ya desempeña este rol en esta empresa en este período: {existingId}. Si se trata de otro ser humano, confírmelo primero.",
   "Parties.Membership.ReportsToItself.Detail": "Una pertenencia no puede depender de sí misma.",
+  "Parties.Membership.ManagerEnded.Detail": "La pertenencia del responsable termina antes que esta.",
   "Parties.Membership.ManagerNotInCompany.Detail": "El responsable no es una pertenencia de esta empresa.",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "Una pertenencia no puede depender de uno de sus propios subordinados.",
   "Parties.Membership.HasCurrentSubordinates.Detail": "La pertenencia aún tiene subordinados después de este día: {subordinateIds}. Asígnelos a otro responsable o finalícelos primero.",

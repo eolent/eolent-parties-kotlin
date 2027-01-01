@@ -23,6 +23,7 @@
   "Parties.Membership.Overlaps.Detail": "この個人は、この期間にこの会社で同じ関係の所属を既に持っています: {existingId}。",
   "Parties.Membership.NamesakeHoldsTheRole.Detail": "同じ名前の個人が、この期間にこの会社で既にこのロールを担っています: {existingId}。別人である場合は、先に確認してください。",
   "Parties.Membership.ReportsToItself.Detail": "所属は自分自身に報告できません。",
+  "Parties.Membership.ManagerEnded.Detail": "上長の所属は、この所属より先に終了します。",
   "Parties.Membership.ManagerNotInCompany.Detail": "上長は、この会社の所属ではありません。",
   "Parties.Membership.ReportsToItsSubordinate.Detail": "所属は自分の部下に報告できません。",
   "Parties.Membership.HasCurrentSubordinates.Detail": "この日以降も、この所属には部下がいます ({subordinateIds})。部下を別の上長に付け替えるか、先に終了してください。",
