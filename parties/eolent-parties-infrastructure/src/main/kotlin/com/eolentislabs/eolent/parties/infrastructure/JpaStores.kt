@@ -348,6 +348,11 @@ internal class JpaPersonStore(
         return "r.erasedAt is null and ${clauses.joinToString(" and ")}" to parameters
     }
 
+    override fun findByEmails(emails: Collection<String>): List<Pair<String, UUID>> =
+        em
+            .query("select r.email, r.id from PersonRow r where r.email in :e", Array<Any>::class.java, "e" to emails)
+            .map { it[0] as String to it[1] as UUID }
+
     override fun findByEmail(
         email: String,
         except: UUID?,

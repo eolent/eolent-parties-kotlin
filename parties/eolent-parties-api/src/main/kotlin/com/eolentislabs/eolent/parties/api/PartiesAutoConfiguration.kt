@@ -10,7 +10,10 @@ import com.eolentislabs.eolent.kernel.errors.PlatformException
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
+import com.eolentislabs.eolent.parties.application.CompanyImportRows
 import com.eolentislabs.eolent.parties.application.CompanyService
+import com.eolentislabs.eolent.parties.application.CreateCompany
+import com.eolentislabs.eolent.parties.application.CreatePerson
 import com.eolentislabs.eolent.parties.application.DistinctConfirmer
 import com.eolentislabs.eolent.parties.application.ErasureService
 import com.eolentislabs.eolent.parties.application.LegacyKeyHasher
@@ -18,6 +21,7 @@ import com.eolentislabs.eolent.parties.application.MembershipService
 import com.eolentislabs.eolent.parties.application.MigrationGuard
 import com.eolentislabs.eolent.parties.application.MigrationService
 import com.eolentislabs.eolent.parties.application.PartyWriterService
+import com.eolentislabs.eolent.parties.application.PersonImportRows
 import com.eolentislabs.eolent.parties.application.PersonLinkGuard
 import com.eolentislabs.eolent.parties.application.PersonService
 import com.eolentislabs.eolent.parties.application.RelationshipNameService
@@ -28,6 +32,7 @@ import com.eolentislabs.eolent.parties.contracts.PartyWriter
 import com.eolentislabs.eolent.parties.contracts.PersonLookup
 import com.eolentislabs.eolent.parties.infrastructure.HmacLegacyKeyHasher
 import com.eolentislabs.eolent.parties.infrastructure.PartiesStores
+import com.eolentislabs.eolent.web.api.ImportAction
 import jakarta.persistence.EntityManager
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.BeanDefinitionRegistry
@@ -68,7 +73,13 @@ internal class PartiesEntityPackages : ImportBeanDefinitionRegistrar {
  */
 @AutoConfiguration(after = [EolentUnitOfWorkAutoConfiguration::class])
 @EnableConfigurationProperties(PartiesProperties::class)
-@Import(PartiesEntityPackages::class, CompaniesController::class, PeopleController::class, MembershipsController::class)
+@Import(
+    PartiesEntityPackages::class,
+    CompaniesController::class,
+    PeopleController::class,
+    MembershipsController::class,
+    ImportsController::class,
+)
 public class PartiesAutoConfiguration {
     @Bean
     public fun eolentPartiesSchema(): ModuleSchema = ModuleSchema("parties")
@@ -226,6 +237,24 @@ public class PartiesAutoConfiguration {
         guard: MigrationGuard,
         unit: UnitOfWork,
     ): MigrationService = MigrationService(stores.legacy, stores.erasure, hasher, guard, unit)
+
+    // What a row of the import is (PRD IM1); the kernel checks each against the manifest at startup.
+    @Bean
+    public fun eolentPartiesCompanyImport(
+        companies: CompanyService,
+        stores: PartiesStores,
+        access: AccessEvaluator,
+    ): ImportAction<CreateCompany> =
+        PartiesImports.companies(companies, CompanyImportRows(stores.companies), PersonImportRows(stores.people)) {
+            val caller = TenantContext.currentCaller
+            caller != null && access.holds(caller, TenantContext.currentTenantId, PermissionName(READ_PEOPLE))
+        }
+
+    @Bean
+    public fun eolentPartiesPersonImport(
+        people: PersonService,
+        stores: PartiesStores,
+    ): ImportAction<CreatePerson> = PartiesImports.people(people, PersonImportRows(stores.people))
 
     // The lookups other modules use, by the interfaces of the contracts.
     @Bean

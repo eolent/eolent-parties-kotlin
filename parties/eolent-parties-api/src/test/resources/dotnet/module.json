@@ -20,6 +20,11 @@
       "parent": "Parties.Companies"
     },
     {
+      "name": "Parties.Companies.Import",
+      "displayName": "Import companies",
+      "parent": "Parties.Companies"
+    },
+    {
       "name": "Parties.Companies.Update",
       "displayName": "Change companies and their addresses",
       "parent": "Parties.Companies"
@@ -41,6 +46,11 @@
     {
       "name": "Parties.People.Create",
       "displayName": "Create people",
+      "parent": "Parties.People"
+    },
+    {
+      "name": "Parties.People.Import",
+      "displayName": "Import people",
       "parent": "Parties.People"
     },
     {
@@ -112,6 +122,7 @@
       "name": "Company",
       "description": "A legal entity: an organisation or a real person acting as one.",
       "tenancy": "tenantScoped",
+      "import": true,
       "auditing": true,
       "sensitiveProperties": [
         "name",
@@ -155,6 +166,7 @@
       "name": "Person",
       "description": "A real human being, kept once.",
       "tenancy": "tenantScoped",
+      "import": true,
       "auditing": true,
       "sensitiveProperties": [
         "firstName",
@@ -215,6 +227,15 @@
       "path": "/api/v1/companies",
       "description": "Create a company. A company of kind naturalPerson can name its person with personId, which needs Parties.People.Read too.",
       "permission": "Parties.Companies.Create",
+      "tenancy": "tenantScoped",
+      "entity": "Company"
+    },
+    {
+      "operationId": "partiesCompaniesImport",
+      "method": "POST",
+      "path": "/api/v1/companies/actions/import",
+      "description": "Check (dryRun) or create many records from rows, all of them or none. A row has the properties of the create request; a reference xId may be given as the text x. A wrong row is reported in errors, with 200.",
+      "permission": "Parties.Companies.Import",
       "tenancy": "tenantScoped",
       "entity": "Company"
     },
@@ -413,6 +434,15 @@
       "path": "/api/v1/people",
       "description": "Create a person. A second person with the same e-mail is refused; one with the same name is refused unless confirmDistinct is true and the caller holds Parties.People.ConfirmDistinct.",
       "permission": "Parties.People.Create",
+      "tenancy": "tenantScoped",
+      "entity": "Person"
+    },
+    {
+      "operationId": "partiesPeopleImport",
+      "method": "POST",
+      "path": "/api/v1/people/actions/import",
+      "description": "Check (dryRun) or create many records from rows, all of them or none. A row has the properties of the create request; a reference xId may be given as the text x. A wrong row is reported in errors, with 200.",
+      "permission": "Parties.People.Import",
       "tenancy": "tenantScoped",
       "entity": "Person"
     },

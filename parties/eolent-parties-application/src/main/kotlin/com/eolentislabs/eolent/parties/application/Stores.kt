@@ -127,6 +127,9 @@ public interface PersonStore : UnitStore {
         except: UUID?,
     ): UUID?
 
+    /** The people who have one of these e-mail addresses (stored form: trimmed, lower case), each with the address. */
+    public fun findByEmails(emails: Collection<String>): List<Pair<String, UUID>>
+
     /** People that are not erased and have this name key. */
     public fun findNamesakes(
         nameKey: String,
