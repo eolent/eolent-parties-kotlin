@@ -14,7 +14,7 @@ class ArchitectureTest {
     private val root: File =
         generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").isFile }
 
-    private val layers = listOf("domain", "contracts", "application", "infrastructure", "api")
+    private val layers = listOf("domain", "contracts", "application", "infrastructure", "api", "load")
 
     private fun sources(layer: String): List<File> =
         File(root, "parties/eolent-parties-$layer/src/main").walkTopDown().filter { it.extension == "kt" }.toList()
@@ -72,6 +72,14 @@ class ArchitectureTest {
                     it.startsWith("com.eolentislabs.eolent.web")
             },
         )
+    }
+
+    @Test
+    fun `the load writers sit on the use cases and no layer references them`() {
+        assertEquals(emptyList(), violations("load") { it.startsWith("$own.api") })
+        listOf("domain", "contracts", "application", "infrastructure", "api").forEach { layer ->
+            assertEquals(emptyList(), violations(layer) { it.startsWith("$own.load") })
+        }
     }
 
     @Test
