@@ -96,11 +96,13 @@ public interface CompanyStore : UnitStore {
         after: ListPosition?,
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean = false,
+        search: String? = null,
     ): Page<Company>
 
     public fun count(
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean = false,
+        search: String? = null,
     ): Long
 
     public fun add(company: Company)
@@ -141,9 +143,13 @@ public interface PersonStore : UnitStore {
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
+        search: String? = null,
     ): Page<Person>
 
-    public fun count(includeDeactivated: Boolean): Long
+    public fun count(
+        includeDeactivated: Boolean,
+        search: String? = null,
+    ): Long
 
     public fun findLinkedCompany(personId: UUID): UUID?
 

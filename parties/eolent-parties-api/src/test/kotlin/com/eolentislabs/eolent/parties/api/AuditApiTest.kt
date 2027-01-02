@@ -137,7 +137,7 @@ class AuditApiTest
                             "email" to "quillfeather@example.com",
                             "phone" to "+420700000003",
                             "note" to "Quillnote one",
-                        ),
+                        ) + trade("Quilltrade", "Regimeumber", "SREG70000001"),
                     ),
                 )
             val companyId = company.id()
@@ -153,7 +153,7 @@ class AuditApiTest
                             "email" to "ravenbrook@example.com",
                             "phone" to "+420700000006",
                             "note" to "Ravennote two",
-                        ),
+                        ) + trade("Raventrade", "Regimeochre", "SREG70000002"),
                         company.etag,
                     ),
                 )
@@ -200,6 +200,12 @@ class AuditApiTest
 
             return Created(companyId, company.etag, addressId)
         }
+
+        private fun trade(
+            name: String,
+            regime: String,
+            registration: String,
+        ) = mapOf("tradeName" to name, "taxRegime" to regime, "stateRegistration" to registration)
 
         private fun createAndChangePeople(): String {
             val person =
@@ -305,6 +311,12 @@ class AuditApiTest
                     "Orsonote",
                     "Deputy of",
                     "Envoy of",
+                    "Quilltrade",
+                    "Raventrade",
+                    "Regimeumber",
+                    "Regimeochre",
+                    "SREG70000001",
+                    "SREG70000002",
                 )
             assertEquals(emptyList(), given.filter { log.contains(it, ignoreCase = true) }, "The audit log holds values it must not")
 
@@ -343,7 +355,18 @@ class AuditApiTest
                 val found = redacted(type, kind, id)
                 assertTrue(found.containsAll(names.toList()), "$type $kind: $found")
             }
-            val companyFacts = arrayOf("name", "registrationNumber", "taxNumber", "email", "phone", "note")
+            val companyFacts =
+                arrayOf(
+                    "name",
+                    "registrationNumber",
+                    "taxNumber",
+                    "email",
+                    "phone",
+                    "note",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration",
+                )
             val addressFacts = arrayOf("line1", "line2", "city", "postalCode", "region")
             val personFacts = arrayOf("firstName", "lastName", "title", "email", "phone", "note")
             assertRedacted("Parties.Company", "create", ids.company, *companyFacts)

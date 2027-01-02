@@ -36,6 +36,15 @@ public class Company(
 
     /** The person who is the same human, for a company of kind naturalPerson (PRD C4). */
     public var personId: UUID? = null
+
+    /** The name the company does business under, when it differs from the name (PRD C1). */
+    public var tradeName: String? = null
+
+    /** The tax regime, free text: the regimes differ from country to country (PRD C1). */
+    public var taxRegime: String? = null
+
+    /** The number of a registration with a state or region, kept as typed and not unique (PRD C1). */
+    public var stateRegistration: String? = null
     public var status: String = PartyStatuses.ACTIVE
     public var erasedAt: Instant? = null
 

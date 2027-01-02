@@ -70,6 +70,9 @@ public data class CompanyResponse(
     val updatedAt: Instant,
     val personId: UUID?,
     val numbers: List<CompanyNumberResponse>,
+    val tradeName: String?,
+    val taxRegime: String?,
+    val stateRegistration: String?,
 )
 
 /** A further registration number, as the API shows it (PRD C8). */
@@ -117,6 +120,9 @@ public data class UpdateCompanyBody(
     val language: String? = null,
     val note: String? = null,
     val personId: UUID? = null,
+    val tradeName: String? = null,
+    val taxRegime: String? = null,
+    val stateRegistration: String? = null,
 )
 
 /** The body of `partiesCompanyAddressesUpdate` (JSON Merge Patch). */
@@ -157,6 +163,9 @@ internal fun show(c: Company) =
         c.numbers.sortedWith(compareBy({ it.createdAt }, { it.id })).map {
             CompanyNumberResponse(it.id, it.type, it.value, it.country, it.label)
         },
+        c.tradeName,
+        c.taxRegime,
+        c.stateRegistration,
     )
 
 /** The company operations of the manifest (`partiesCompan*`). */
@@ -178,11 +187,8 @@ public class CompaniesController(
         requireNewestFirst(request)
         val deactivated = includeDeactivated(request)
         val duplicates = duplicateTaxNumber(request)
-        request.search?.let { text ->
-            return ListPage(companies.searchCompanies(text, request.limit, deactivated, duplicates).map(::show), null, null)
-        }
-        val total = if (request.includeTotal) companies.count(deactivated, duplicates) else null
-        val page = companies.list(request.limit, position(request), deactivated, duplicates)
+        val total = if (request.includeTotal) companies.count(deactivated, duplicates, request.search) else null
+        val page = companies.list(request.limit, position(request), deactivated, duplicates, request.search)
         return cursors.page(page.items.map(::show), request, page.hasMore, { cursorPosition(it.createdAt, it.id) }, total)
     }
 

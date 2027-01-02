@@ -37,6 +37,12 @@ public data class CreateCompany(
     val addressRegion: String? = null,
     /** The country of that address, ISO 3166-1 alpha-2; it is not taken from [country]. */
     val addressCountry: String? = null,
+    /** The name the company does business under. */
+    val tradeName: String? = null,
+    /** The tax regime, free text. */
+    val taxRegime: String? = null,
+    /** The state registration, free text. */
+    val stateRegistration: String? = null,
 ) {
     /** The address a creation request carries, or null when it carries none. */
     internal fun address(): AddressDraft? {
@@ -78,6 +84,9 @@ internal class CompanyDraft(
     var language: String? = null,
     var note: String? = null,
     var personId: String? = null,
+    var tradeName: String? = null,
+    var taxRegime: String? = null,
+    var stateRegistration: String? = null,
     /** The address of a creation request; a patch has no such names. */
     val address: AddressDraft? = null,
 ) {
@@ -96,6 +105,9 @@ internal class CompanyDraft(
         v.tooLong("phone", phone, PHONE_LENGTH)
         v.tooLong("language", language, LANGUAGE_LENGTH)
         v.tooLong("note", note, NOTE_LENGTH)
+        v.tooLong("tradeName", tradeName, NAME_LENGTH)
+        v.tooLong("taxRegime", taxRegime, TAX_REGIME_LENGTH)
+        v.tooLong("stateRegistration", stateRegistration, NUMBER_LENGTH)
         val link = personId
         v.check("personId", link == null || parseId(link) != null)
         v.check("personId", link == null || kind == CompanyKinds.NATURAL_PERSON)
@@ -117,6 +129,9 @@ internal class CompanyDraft(
         company.language = PartyText.clean(language)
         company.note = PartyText.clean(note)
         company.personId = personId?.let(::parseId)
+        company.tradeName = PartyText.clean(tradeName)
+        company.taxRegime = PartyText.clean(taxRegime)
+        company.stateRegistration = PartyText.clean(stateRegistration)
     }
 
     companion object {
@@ -126,8 +141,23 @@ internal class CompanyDraft(
         const val PHONE_LENGTH = 50
         const val LANGUAGE_LENGTH = 10
         const val NOTE_LENGTH = 2000
+        const val TAX_REGIME_LENGTH = 50
         val PATCH_NAMES =
-            listOf("name", "kind", "registrationNumber", "taxNumber", "country", "email", "phone", "language", "note", "personId")
+            listOf(
+                "name",
+                "kind",
+                "registrationNumber",
+                "taxNumber",
+                "country",
+                "email",
+                "phone",
+                "language",
+                "note",
+                "personId",
+                "tradeName",
+                "taxRegime",
+                "stateRegistration",
+            )
 
         fun from(request: CreateCompany) =
             CompanyDraft(
@@ -141,6 +171,9 @@ internal class CompanyDraft(
                 request.language,
                 request.note,
                 request.personId?.toString(),
+                request.tradeName,
+                request.taxRegime,
+                request.stateRegistration,
                 request.address(),
             )
 
@@ -158,6 +191,9 @@ internal class CompanyDraft(
             patch.apply("language", company.language),
             patch.apply("note", company.note),
             patch.apply("personId", company.personId?.toString()),
+            patch.apply("tradeName", company.tradeName),
+            patch.apply("taxRegime", company.taxRegime),
+            patch.apply("stateRegistration", company.stateRegistration),
         )
     }
 }

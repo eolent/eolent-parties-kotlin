@@ -24,6 +24,9 @@ import java.util.UUID
 
 private const val STATUS_ACTIVE = "active"
 
+/** A condition that no row meets. */
+private const val NOTHING = "1 = 0"
+
 /** Runs a JPQL query with named parameters. */
 private fun <T> EntityManager.query(
     jpql: String,
@@ -118,6 +121,20 @@ internal class JpaCompanyStore(
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean,
     ): List<Company> {
+        val (condition, parameters) = matching(text)
+        val active = if (includeDeactivated) "" else " and r.status = '$STATUS_ACTIVE'"
+        val duplicates = if (duplicateTaxNumber) " and $DUPLICATE_TAX_NUMBER" else ""
+        val jpql = "select r from CompanyRow r where $condition$active$duplicates order by r.name, r.id"
+        return load(em.query(jpql, CompanyRow::class.java, *parameters.toTypedArray(), limit = limit))
+    }
+
+    /**
+     * What `q` means for companies, in one place for the list, its count and the search of other modules: the name contains
+     * it, or it is a registration, tax or further number, or the e-mail contains it. Erased companies are never found, and a
+     * blank text finds nothing.
+     */
+    private fun matching(text: String): Pair<String, List<Pair<String, Any?>>> {
+        if (text.isBlank()) return NOTHING to emptyList()
         val number = PartyText.number(text)
         val email = PartyText.email(text)
         val conditions = mutableListOf("lower(r.name) like :name escape '!'")
@@ -136,12 +153,7 @@ internal class JpaCompanyStore(
             conditions += "r.email like :email escape '!'"
             parameters += "email" to contains(email)
         }
-        val active = if (includeDeactivated) "" else " and r.status = '$STATUS_ACTIVE'"
-        val duplicates = if (duplicateTaxNumber) " and $DUPLICATE_TAX_NUMBER" else ""
-        val jpql = "select r from CompanyRow r where r.erasedAt is null$active$duplicates and (${conditions.joinToString(
-            " or ",
-        )}) order by r.name, r.id"
-        return load(em.query(jpql, CompanyRow::class.java, *parameters.toTypedArray(), limit = limit))
+        return "r.erasedAt is null and (${conditions.joinToString(" or ")})" to parameters
     }
 
     private fun first(
@@ -226,19 +238,24 @@ internal class JpaCompanyStore(
         after: ListPosition?,
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean,
+        search: String?,
     ): Page<Company> {
-        val conditions = listConditions(includeDeactivated, duplicateTaxNumber)
-        val page = em.page("CompanyRow", CompanyRow::class.java, conditions, emptyList(), limit, after) { it }
+        val found = search?.let(::matching)
+        val conditions = listConditions(includeDeactivated, duplicateTaxNumber) + listOfNotNull(found?.first)
+        val page = em.page("CompanyRow", CompanyRow::class.java, conditions, found?.second.orEmpty(), limit, after) { it }
         return Page(load(page.items), page.hasMore)
     }
 
     override fun count(
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean,
+        search: String?,
     ): Long {
-        val conditions = listConditions(includeDeactivated, duplicateTaxNumber)
+        val found = search?.let(::matching)
+        val conditions = listConditions(includeDeactivated, duplicateTaxNumber) + listOfNotNull(found?.first)
         val where = if (conditions.isEmpty()) "" else " where " + conditions.joinToString(" and ")
-        return em.query("select count(r) from CompanyRow r$where", Long::class.javaObjectType).single()
+        val parameters = found?.second.orEmpty().toTypedArray()
+        return em.query("select count(r) from CompanyRow r$where", Long::class.javaObjectType, *parameters).single()
     }
 
     override fun add(company: Company) {
@@ -302,8 +319,19 @@ internal class JpaPersonStore(
         limit: Int,
         includeDeactivated: Boolean,
     ): List<Person> {
+        val (condition, parameters) = matching(text)
+        val active = if (includeDeactivated) "" else " and r.status = '$STATUS_ACTIVE'"
+        val jpql = "select r from PersonRow r where $condition$active order by r.lastName, r.firstName, r.id"
+        return em.query(jpql, PersonRow::class.java, *parameters.toTypedArray(), limit = limit).map(::toPerson)
+    }
+
+    /**
+     * What `q` means for people: every word of it is in the name (compared without case and accents) or the whole text is
+     * in the e-mail. Erased people are never found, and a text without a word finds nothing.
+     */
+    private fun matching(text: String): Pair<String, List<Pair<String, Any?>>> {
         val words = PartyText.plain(text).split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return emptyList()
+        if (words.isEmpty()) return NOTHING to emptyList()
         val email = PartyText.email(text)
         val parameters = mutableListOf<Pair<String, Any?>>()
         val clauses =
@@ -317,11 +345,7 @@ internal class JpaPersonStore(
                     "($byName or (r.email is not null and r.email like :e$i escape '!'))"
                 }
             }
-        val active = if (includeDeactivated) "" else " and r.status = '$STATUS_ACTIVE'"
-        val jpql = "select r from PersonRow r where r.erasedAt is null$active and ${clauses.joinToString(
-            " and ",
-        )} order by r.lastName, r.firstName, r.id"
-        return em.query(jpql, PersonRow::class.java, *parameters.toTypedArray(), limit = limit).map(::toPerson)
+        return "r.erasedAt is null and ${clauses.joinToString(" and ")}" to parameters
     }
 
     override fun findByEmails(emails: Collection<String>): List<Pair<String, UUID>> =
@@ -361,14 +385,23 @@ internal class JpaPersonStore(
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
+        search: String?,
     ): Page<Person> {
-        val conditions = if (includeDeactivated) emptyList() else listOf("r.status = '$STATUS_ACTIVE'")
-        return em.page("PersonRow", PersonRow::class.java, conditions, emptyList(), limit, after, ::toPerson)
+        val found = search?.let(::matching)
+        val active = "r.status = '$STATUS_ACTIVE'".takeIf { !includeDeactivated }
+        val conditions = listOfNotNull(active, found?.first)
+        return em.page("PersonRow", PersonRow::class.java, conditions, found?.second.orEmpty(), limit, after, ::toPerson)
     }
 
-    override fun count(includeDeactivated: Boolean): Long {
-        val where = if (includeDeactivated) "" else " where r.status = '$STATUS_ACTIVE'"
-        return em.query("select count(r) from PersonRow r$where", Long::class.javaObjectType).single()
+    override fun count(
+        includeDeactivated: Boolean,
+        search: String?,
+    ): Long {
+        val found = search?.let(::matching)
+        val conditions = listOfNotNull("r.status = '$STATUS_ACTIVE'".takeIf { !includeDeactivated }, found?.first)
+        val where = if (conditions.isEmpty()) "" else " where " + conditions.joinToString(" and ")
+        val parameters = found?.second.orEmpty().toTypedArray()
+        return em.query("select count(r) from PersonRow r$where", Long::class.javaObjectType, *parameters).single()
     }
 
     override fun findLinkedCompany(personId: UUID): UUID? =
