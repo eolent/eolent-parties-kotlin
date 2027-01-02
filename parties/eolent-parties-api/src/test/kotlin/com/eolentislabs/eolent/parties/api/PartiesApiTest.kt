@@ -161,12 +161,31 @@ class PartiesApiTest
         }
 
         @Test
+        fun `a search of people says when it is cut and its pages are followed`() {
+            val tag = "Cut${unique().replace("-", "")}"
+            val made = (1..3).map { person(first = "P$it", last = tag) }
+            val url = "/api/v1/people?limit=2&includeTotal=true&q=$tag"
+            val first = admin.get(url)
+            assertEquals(2, first.items.size)
+            assertEquals(3, (first.body["totalCount"] as Number).toInt())
+            val rest = admin.get("$url&cursor=${assertNotNull(first.body["nextCursor"])}")
+            assertNull(rest.body["nextCursor"])
+            assertEquals(made.map { it.id() }.toSet(), (first.items + rest.items).map { it["id"] }.toSet())
+        }
+
+        @Test
         fun `lists page newest first with a total and search`() {
             val tag = unique().replace("-", "")
             val made = (1..3).map { company("Listed $tag $it") }
             val first = admin.get("/api/v1/companies?limit=2&includeTotal=true&q=$tag")
-            assertEquals(2, first.items.size) // three companies match; the search is cut at the limit
-            // the search answers without paging; the list pages
+            assertEquals(2, first.items.size)
+            assertEquals(3, (first.body["totalCount"] as Number).toInt())
+            // A search that is cut says so, and its next page is followed.
+            val rest =
+                admin.get("/api/v1/companies?limit=2&includeTotal=true&q=$tag&cursor=${assertNotNull(first.body["nextCursor"])}")
+            assertEquals(1, rest.items.size)
+            assertNull(rest.body["nextCursor"])
+            assertEquals(made.map { it.id() }.toSet(), (first.items + rest.items).map { it["id"] }.toSet())
             val page = admin.get("/api/v1/companies?limit=2&includeTotal=true")
             assertEquals(2, page.items.size)
             assertNotNull(page.body["nextCursor"])

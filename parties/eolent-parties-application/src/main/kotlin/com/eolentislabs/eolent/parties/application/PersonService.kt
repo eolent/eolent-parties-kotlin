@@ -128,9 +128,13 @@ public class PersonService(
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
-    ): Page<Person> = store.list(limit, after, includeDeactivated)
+        search: String? = null,
+    ): Page<Person> = store.list(limit, after, includeDeactivated, search)
 
-    public fun count(includeDeactivated: Boolean): Long = store.count(includeDeactivated)
+    public fun count(
+        includeDeactivated: Boolean,
+        search: String? = null,
+    ): Long = store.count(includeDeactivated, search)
 
     public fun searchPeople(
         text: String,

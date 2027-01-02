@@ -14,6 +14,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Changed
 
+- **A search of companies and people says when it is cut.** `q` on `GET /api/v1/companies` and `/people` is now a condition of the list: it pages with `cursor` and `nextCursor`, counts with `includeTotal`, and its matches are ordered as the list is, newest first (before: by name, one page, `nextCursor` always `null`). `list` and `count` of the stores and services take the search text, so an implementation of `CompanyStore` or `PersonStore` follows. The search of the module's Contracts is as before.
 - **Nobody is put or kept under a membership that ends before theirs** (PRD M6): creating a membership under an ended manager, moving one there, extending it past the manager's end or reopening it is refused with `Parties.Membership.ManagerEnded`, also when the manager is ended at the same moment. Memberships already in this state stay. **Calls that were accepted before are refused**, so an integration that writes memberships handles the new code.
 - **Erasing a person clears the position of their memberships** (PRD D6), and a position is not written for an erased person afterwards.
 - Linking a company to a person now needs `Parties.People.Read`, on a change too.
