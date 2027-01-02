@@ -45,6 +45,16 @@ class AuditApiTest
             val membershipId = linkAndErase(company, personId)
             val entries = entries()
             assertNothingLeaks(entries)
+            assertTrue(
+                entries.any {
+                    it.matches("Parties.Person", "create") &&
+                        it
+                            .get("confirmed")
+                            ?.get(0)
+                            ?.get("code")
+                            ?.asString() == "Parties.Person.NameExists"
+                },
+            )
             assertSaysWhatChanged(entries, Ids(company.id, company.addressId, personId, membershipId))
         }
 
@@ -233,6 +243,11 @@ class AuditApiTest
             )
             // A namesake, confirmed.
             ok(admin.post("/api/v1/people", mapOf("firstName" to "Orsolya", "lastName" to "Ravenbrook", "confirmDistinct" to true)))
+            // Confirmed by the key of the warning instead: the entry of the person says which warning was passed.
+            val again = mapOf("firstName" to "Orsolya", "lastName" to "Ravenbrook")
+            val refused = admin.post("/api/v1/people", again)
+            val key = ((refused.body["errors"] as List<*>).single() as Map<*, *>)["confirm"] as String
+            ok(admin.call("POST", "/api/v1/people", again, headers = mapOf("Eolent-Confirm" to key)))
             return personId
         }
 

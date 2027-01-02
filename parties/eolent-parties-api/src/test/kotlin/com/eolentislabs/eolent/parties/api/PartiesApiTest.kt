@@ -9,6 +9,7 @@ import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -187,6 +188,29 @@ class PartiesApiTest
                     .toSet(),
             )
             assertEquals(400, admin.get("/api/v1/companies?sort=name").status)
+        }
+
+        @Test
+        fun `a namesake is a warning that is confirmed by its key`() {
+            val name = mapOf("firstName" to "Vera", "lastName" to "Warned${unique()}")
+            assertEquals(201, admin.post("/api/v1/people", name).status)
+
+            fun key(confirm: String? = null): String {
+                val headers = confirm?.let { mapOf("Eolent-Confirm" to it) }.orEmpty()
+                val refused = admin.call("POST", "/api/v1/people", name, headers = headers)
+                assertEquals(400, refused.status, "${refused.body}")
+                assertEquals(listOf("Parties.Person.NameExists"), refused.codes)
+                val item = (refused.body["errors"] as List<*>).single() as Map<*, *>
+                return assertNotNull(item["confirm"] as String?, "$item")
+            }
+
+            val seen = key()
+            assertEquals(seen, key("not-the-key"))
+            // Another namesake since: the old key no longer names what there is, so it is asked again.
+            assertEquals(201, admin.post("/api/v1/people", name + ("confirmDistinct" to true)).status)
+            val now = key(seen)
+            assertNotEquals(seen, now)
+            assertEquals(201, admin.call("POST", "/api/v1/people", name, headers = mapOf("Eolent-Confirm" to now)).status)
         }
 
         @Test

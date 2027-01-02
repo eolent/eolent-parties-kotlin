@@ -6541,6 +6541,15 @@
               "minLength": 1,
               "maxLength": 255
             }
+          },
+          {
+            "name": "Eolent-Confirm",
+            "in": "header",
+            "required": false,
+            "description": "The keys of the warnings that a person confirmed, comma-separated: the confirm values of the errors of the refusal. Send them only after asking the person.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -6965,6 +6974,15 @@
             "name": "personId",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Eolent-Confirm",
+            "in": "header",
+            "required": false,
+            "description": "The keys of the warnings that a person confirmed, comma-separated: the confirm values of the errors of the refusal. Send them only after asking the person.",
             "schema": {
               "type": "string"
             }

@@ -2,9 +2,14 @@ package com.eolentislabs.eolent.parties.application
 
 import com.eolentislabs.eolent.kernel.audit.AuditKind
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
+import com.eolentislabs.eolent.kernel.errors.ErrorCode
 import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.PlatformException
+import com.eolentislabs.eolent.kernel.errors.ProblemLocation
 import com.eolentislabs.eolent.kernel.errors.ValidationException
+import com.eolentislabs.eolent.kernel.errors.ValidationItem
+import com.eolentislabs.eolent.kernel.errors.WarningRecord
+import com.eolentislabs.eolent.kernel.errors.Warnings
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.outbox.Outbox
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
@@ -30,6 +35,7 @@ public class PersonService(
     private val clock: Clock,
     private val confirmer: DistinctConfirmer,
     audit: AuditTrail? = null,
+    private val warnings: Warnings? = null,
 ) : PersonLookup {
     private val audit = PartiesAudit(audit)
 
@@ -55,7 +61,7 @@ public class PersonService(
         // Added before the namesake check: a confirmed pair points at this person, so the row must exist when the pair is written.
         person.version = newVersion()
         store.add(person)
-        checkNamesakes(outbox, person, request.confirmDistinct)
+        checkNamesakes(outbox, person, WarningRecord.creating(person.id), request.confirmDistinct)
         outbox.publish(CREATED, PersonEventData(person.id), person.id.toString())
         audit.change(outbox, "Person", AuditKind.CREATE, person.id, null, PartiesAudit.snapshot(person))
         return person
@@ -80,7 +86,9 @@ public class PersonService(
             val candidate = Person(person.id, person.createdAt)
             draft.applyTo(candidate)
             if (candidate.email != person.email) refuseEmail(candidate)
-            if (candidate.nameKey != person.nameKey) checkNamesakes(outbox, candidate, patch.get("confirmDistinct") == "true")
+            if (candidate.nameKey != person.nameKey) {
+                checkNamesakes(outbox, candidate, WarningRecord.existing(candidate.id), patch.get("confirmDistinct") == "true")
+            }
             val before = PartiesAudit.snapshot(person)
             draft.applyTo(person)
             changed(outbox, person, before, UPDATED)
@@ -165,6 +173,7 @@ public class PersonService(
     private fun checkNamesakes(
         outbox: Outbox,
         person: Person,
+        record: WarningRecord,
         confirm: Boolean,
     ) {
         val namesakes = store.findNamesakes(person.nameKey, person.id)
@@ -172,9 +181,10 @@ public class PersonService(
         val known = store.distinctIds(person.id).toSet()
         val unconfirmed = namesakes.filter { it.id !in known }
         if (unconfirmed.isEmpty()) return
-        if (!confirm) {
-            throw ValidationException(listOf(Refusals.duplicate("Parties.Person.NameExists", "lastName", unconfirmed.first().id)))
-        }
+        // Two ways to say that this is a different human (PRD P3): confirmDistinct in the body, or the key of the warning
+        // in Eolent-Confirm (hub spec/warnings.md). The key names the name and the namesakes that were seen, so another
+        // namesake, or another name, is asked again; it is given only to who holds the permission.
+        if (!confirm) refuseNamesakes(record, person, unconfirmed)
         val user = confirmer.confirmer() ?: throw PlatformException(PlatformErrors.FORBIDDEN)
         val now = clock.instant()
         for (other in unconfirmed) {
@@ -183,6 +193,26 @@ public class PersonService(
                 audit.confirmed(outbox, pair)
             }
         }
+    }
+
+    private fun refuseNamesakes(
+        record: WarningRecord,
+        person: Person,
+        namesakes: List<Person>,
+    ) {
+        val first = namesakes.first().id
+        if (warnings == null) {
+            throw ValidationException(listOf(Refusals.duplicate(NAME_EXISTS, "lastName", first)))
+        }
+        val problems = mutableListOf<ValidationItem>()
+        warnings.add(
+            problems,
+            record,
+            ErrorCode(NAME_EXISTS),
+            listOf(person.nameKey, namesakes.map { it.id.toString() }.sorted()),
+            ProblemLocation.Pointer("/lastName"),
+        )
+        if (problems.isNotEmpty()) throw ValidationException(problems)
     }
 
     private fun changed(
@@ -199,6 +229,8 @@ public class PersonService(
     }
 
     public companion object {
+        private const val NAME_EXISTS = "Parties.Person.NameExists"
+
         public const val CREATED: String = "parties.person.created"
         public const val UPDATED: String = "parties.person.updated"
         public const val DEACTIVATED: String = "parties.person.deactivated"

@@ -602,6 +602,16 @@
       "description": "A person was erased."
     }
   ],
+  "errors": [
+    {
+      "code": "Parties.Person.NameExists",
+      "status": 400,
+      "description": "Another person has this name. A person who may confirm it says that this is a different human.",
+      "arguments": ["existingId"],
+      "warning": true,
+      "permission": "Parties.People.ConfirmDistinct"
+    }
+  ],
   "localization": {
     "defaultCulture": "en",
     "resources": [

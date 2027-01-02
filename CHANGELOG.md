@@ -6,6 +6,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Added
 
+- **A namesake is a warning that a person may confirm** (hub `spec/warnings.md`, PRD P3). The refusal `Parties.Person.NameExists` carries a `confirm` key for who holds `Parties.People.ConfirmDistinct`; the same request with `Eolent-Confirm: <key>` saves the person, records the confirmed pair and lists the warning in the audit entry. `confirmDistinct` works as before. The message no longer names `confirmDistinct`.
 - **A tax number is taken once per tenant, with or without the country prefix** (PRD C6). Companies that shared one before stay; `filter[duplicateTaxNumber]=true` on the list of companies shows them. A search finds a tax number with and without its prefix.
 - **A company can be created linked to a person** (`personId`, PRD C7); the response of a company carries `personId`, and a change takes it too. Linking needs `Parties.People.Read`.
 - **Further registration numbers of a company** (PRD C8): VAT registrations abroad, a domestic tax number, EORI, LEI, GLN, a data box and others, with operations to add, change and remove them. The lookup carries them.
