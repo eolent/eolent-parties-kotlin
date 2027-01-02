@@ -103,7 +103,19 @@ internal class PartiesAudit(
         val SENSITIVE =
             mapOf(
                 "Company" to
-                    listOf("name", "registrationNumber", "taxNumber", "taxKey", "taxClaim", "email", "phone", "note"),
+                    listOf(
+                        "name",
+                        "registrationNumber",
+                        "taxNumber",
+                        "taxKey",
+                        "taxClaim",
+                        "email",
+                        "phone",
+                        "note",
+                        "tradeName",
+                        "taxRegime",
+                        "stateRegistration",
+                    ),
                 "CompanyAddress" to listOf("line1", "line2", "city", "postalCode", "region"),
                 "CompanyNumber" to listOf("value", "valueKey", "label"),
                 "Person" to listOf("firstName", "lastName", "title", "email", "phone", "note"),
@@ -131,6 +143,9 @@ internal class PartiesAudit(
                 "language" to c.language,
                 "note" to c.note,
                 "personId" to c.personId,
+                "tradeName" to c.tradeName,
+                "taxRegime" to c.taxRegime,
+                "stateRegistration" to c.stateRegistration,
                 "status" to c.status,
                 "erasedAt" to c.erasedAt,
                 "createdAt" to c.createdAt,

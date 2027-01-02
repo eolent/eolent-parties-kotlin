@@ -132,7 +132,10 @@
         "taxClaim",
         "email",
         "phone",
-        "note"
+        "note",
+        "tradeName",
+        "taxRegime",
+        "stateRegistration"
       ]
     },
     {
