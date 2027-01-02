@@ -6,6 +6,7 @@ import com.eolentislabs.eolent.parties.application.PersonService
 import com.eolentislabs.eolent.parties.contracts.MembershipLookup
 import com.eolentislabs.eolent.parties.domain.Person
 import com.eolentislabs.eolent.web.api.EolentList
+import com.eolentislabs.eolent.web.api.EolentWarns
 import com.eolentislabs.eolent.web.api.ListCursors
 import com.eolentislabs.eolent.web.api.ListFilter
 import com.eolentislabs.eolent.web.api.ListPage
@@ -130,6 +131,7 @@ public class PeopleController(
     }
 
     @PostMapping("/api/v1/people")
+    @EolentWarns
     @EolentOperation("partiesPeopleCreate", idempotent = true)
     @ResponseStatus(HttpStatus.CREATED)
     public fun create(
@@ -166,6 +168,7 @@ public class PeopleController(
     }
 
     @PatchMapping("/api/v1/people/{personId}", consumes = ["application/merge-patch+json", "application/json"])
+    @EolentWarns
     @EolentOperation("partiesPeopleUpdate", ifMatch = true)
     public fun update(
         @PathVariable personId: String,

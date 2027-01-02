@@ -7,6 +7,7 @@ import com.eolentislabs.eolent.kernel.access.PermissionName
 import com.eolentislabs.eolent.kernel.audit.AuditTrail
 import com.eolentislabs.eolent.kernel.errors.PlatformErrors
 import com.eolentislabs.eolent.kernel.errors.PlatformException
+import com.eolentislabs.eolent.kernel.errors.Warnings
 import com.eolentislabs.eolent.kernel.ids.IdGenerator
 import com.eolentislabs.eolent.kernel.persistence.UnitOfWork
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
@@ -161,7 +162,17 @@ public class PartiesAutoConfiguration {
         clock: ObjectProvider<Clock>,
         confirmer: DistinctConfirmer,
         audit: ObjectProvider<AuditTrail>,
-    ): PersonService = PersonService(stores.people, unit, ids, clock.getIfAvailable { Clock.systemUTC() }, confirmer, audit.ifAvailable)
+        warnings: ObjectProvider<Warnings>,
+    ): PersonService =
+        PersonService(
+            stores.people,
+            unit,
+            ids,
+            clock.getIfAvailable { Clock.systemUTC() },
+            confirmer,
+            audit.ifAvailable,
+            warnings.ifAvailable,
+        )
 
     @Bean
     @ConditionalOnMissingBean
