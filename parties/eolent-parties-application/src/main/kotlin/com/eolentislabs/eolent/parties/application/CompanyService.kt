@@ -281,12 +281,14 @@ public class CompanyService(
         after: ListPosition?,
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean = false,
-    ): Page<Company> = store.list(limit, after, includeDeactivated, duplicateTaxNumber)
+        search: String? = null,
+    ): Page<Company> = store.list(limit, after, includeDeactivated, duplicateTaxNumber, search)
 
     public fun count(
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean = false,
-    ): Long = store.count(includeDeactivated, duplicateTaxNumber)
+        search: String? = null,
+    ): Long = store.count(includeDeactivated, duplicateTaxNumber, search)
 
     public fun searchCompanies(
         text: String,

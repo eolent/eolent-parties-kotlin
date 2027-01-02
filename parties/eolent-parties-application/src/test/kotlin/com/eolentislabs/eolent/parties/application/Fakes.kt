@@ -193,12 +193,20 @@ class MemoryCompanies : CompanyStore {
         after: ListPosition?,
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean,
-    ) = position(listed(includeDeactivated, duplicateTaxNumber), after, limit, { it.createdAt }, { it.id })
+        search: String?,
+    ) = position(matching(includeDeactivated, duplicateTaxNumber, search), after, limit, { it.createdAt }, { it.id })
 
     override fun count(
         includeDeactivated: Boolean,
         duplicateTaxNumber: Boolean,
-    ) = listed(includeDeactivated, duplicateTaxNumber).size.toLong()
+        search: String?,
+    ) = matching(includeDeactivated, duplicateTaxNumber, search).size.toLong()
+
+    private fun matching(
+        includeDeactivated: Boolean,
+        duplicateTaxNumber: Boolean,
+        text: String?,
+    ) = text?.let { search(it, Int.MAX_VALUE, includeDeactivated, duplicateTaxNumber) } ?: listed(includeDeactivated, duplicateTaxNumber)
 
     override fun add(company: Company) {
         rows[company.id] = company
@@ -248,9 +256,18 @@ class MemoryPeople(
         limit: Int,
         after: ListPosition?,
         includeDeactivated: Boolean,
-    ) = position(rows.values.filter { includeDeactivated || it.isActive }, after, limit, { it.createdAt }, { it.id })
+        search: String?,
+    ) = position(matching(includeDeactivated, search), after, limit, { it.createdAt }, { it.id })
 
-    override fun count(includeDeactivated: Boolean) = rows.values.count { includeDeactivated || it.isActive }.toLong()
+    override fun count(
+        includeDeactivated: Boolean,
+        search: String?,
+    ) = matching(includeDeactivated, search).size.toLong()
+
+    private fun matching(
+        includeDeactivated: Boolean,
+        text: String?,
+    ) = text?.let { search(it, Int.MAX_VALUE, includeDeactivated) } ?: rows.values.filter { includeDeactivated || it.isActive }
 
     override fun findLinkedCompany(personId: UUID) =
         companies.rows.values

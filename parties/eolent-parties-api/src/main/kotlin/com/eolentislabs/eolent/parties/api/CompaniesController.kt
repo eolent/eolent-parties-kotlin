@@ -178,11 +178,8 @@ public class CompaniesController(
         requireNewestFirst(request)
         val deactivated = includeDeactivated(request)
         val duplicates = duplicateTaxNumber(request)
-        request.search?.let { text ->
-            return ListPage(companies.searchCompanies(text, request.limit, deactivated, duplicates).map(::show), null, null)
-        }
-        val total = if (request.includeTotal) companies.count(deactivated, duplicates) else null
-        val page = companies.list(request.limit, position(request), deactivated, duplicates)
+        val total = if (request.includeTotal) companies.count(deactivated, duplicates, request.search) else null
+        val page = companies.list(request.limit, position(request), deactivated, duplicates, request.search)
         return cursors.page(page.items.map(::show), request, page.hasMore, { cursorPosition(it.createdAt, it.id) }, total)
     }
 

@@ -124,12 +124,8 @@ public class PeopleController(
     public fun list(request: ListRequest): ListPage<PersonResponse> {
         requireNewestFirst(request)
         val deactivated = includeDeactivated(request)
-        request.search?.let { text ->
-            val found = people.searchPeople(text, request.limit, deactivated)
-            return ListPage(showAll(found), null, null)
-        }
-        val total = if (request.includeTotal) people.count(deactivated) else null
-        val page = people.list(request.limit, position(request), deactivated)
+        val total = if (request.includeTotal) people.count(deactivated, request.search) else null
+        val page = people.list(request.limit, position(request), deactivated, request.search)
         return cursors.page(showAll(page.items), request, page.hasMore, { cursorPosition(it.createdAt, it.id) }, total)
     }
 
