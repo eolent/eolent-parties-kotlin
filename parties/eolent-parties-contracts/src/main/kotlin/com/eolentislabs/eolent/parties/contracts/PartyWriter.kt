@@ -33,6 +33,12 @@ public data class NewCompany(
      * principal holds `Parties.People.Read`.
      */
     val personId: UUID? = null,
+    /** The name the company does business under. */
+    val tradeName: String? = null,
+    /** The tax regime, free text. */
+    val taxRegime: String? = null,
+    /** The state registration, free text. */
+    val stateRegistration: String? = null,
 )
 
 /** The facts for a new membership (PRD K5). The rules are those of the HTTP operation that creates a membership. */

@@ -6,6 +6,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Added
 
+- **A company has a trade name, a tax regime and a state registration** (PRD C1): optional free text on create, change, the answers and `PartyWriter`; cleared by erasure; their values are not written to the audit log. They are not searched, not part of the lookup and not copied into documents. **Upgrade:** the migration `V4__trade_fields.sql` adds three nullable columns.
 - **A tax number is taken once per tenant, with or without the country prefix** (PRD C6). Companies that shared one before stay; `filter[duplicateTaxNumber]=true` on the list of companies shows them. A search finds a tax number with and without its prefix.
 - **A company can be created linked to a person** (`personId`, PRD C7); the response of a company carries `personId`, and a change takes it too. Linking needs `Parties.People.Read`.
 - **Further registration numbers of a company** (PRD C8): VAT registrations abroad, a domestic tax number, EORI, LEI, GLN, a data box and others, with operations to add, change and remove them. The lookup carries them.

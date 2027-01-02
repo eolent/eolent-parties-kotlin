@@ -249,6 +249,24 @@
                                 "label"
                               ]
                             }
+                          },
+                          "tradeName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "taxRegime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stateRegistration": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -269,7 +287,10 @@
                           "createdAt",
                           "updatedAt",
                           "personId",
-                          "numbers"
+                          "numbers",
+                          "tradeName",
+                          "taxRegime",
+                          "stateRegistration"
                         ]
                       }
                     },
@@ -427,6 +448,27 @@
                       "null"
                     ],
                     "format": "uuid",
+                    "default": null
+                  },
+                  "tradeName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
+                  },
+                  "taxRegime": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
+                  },
+                  "stateRegistration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "default": null
                   }
                 },
@@ -614,6 +656,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -634,7 +694,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -901,6 +964,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -921,7 +1002,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -1076,6 +1160,24 @@
                       "null"
                     ],
                     "format": "uuid"
+                  },
+                  "tradeName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "taxRegime": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "stateRegistration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -1144,6 +1246,24 @@
                       "null"
                     ],
                     "format": "uuid"
+                  },
+                  "tradeName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "taxRegime": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "stateRegistration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
@@ -1326,6 +1446,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1346,7 +1484,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -1710,6 +1851,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1730,7 +1889,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -2044,6 +2206,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2064,7 +2244,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -2471,6 +2654,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2491,7 +2692,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -2777,6 +2981,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2797,7 +3019,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -3094,6 +3319,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -3114,7 +3357,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -3640,6 +3886,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -3660,7 +3924,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -3974,6 +4241,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -3994,7 +4279,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -4353,6 +4641,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -4373,7 +4679,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }
@@ -4659,6 +4968,24 @@
                           "label"
                         ]
                       }
+                    },
+                    "tradeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "taxRegime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stateRegistration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -4679,7 +5006,10 @@
                     "createdAt",
                     "updatedAt",
                     "personId",
-                    "numbers"
+                    "numbers",
+                    "tradeName",
+                    "taxRegime",
+                    "stateRegistration"
                   ]
                 }
               }

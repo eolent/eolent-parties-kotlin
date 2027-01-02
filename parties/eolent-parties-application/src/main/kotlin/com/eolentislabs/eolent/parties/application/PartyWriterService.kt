@@ -54,6 +54,9 @@ public class PartyWriterService(
                 company.language,
                 company.note,
                 company.personId,
+                company.tradeName,
+                company.taxRegime,
+                company.stateRegistration,
             )
         return CompanyService.info(companies.createWithId(id, request))
     }
