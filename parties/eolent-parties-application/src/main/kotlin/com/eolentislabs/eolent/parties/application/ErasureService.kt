@@ -71,6 +71,9 @@ public class ErasureService(
             company.taxNumber = null
             company.taxKey = null
             company.taxClaim = null
+            company.tradeName = null
+            company.taxRegime = null
+            company.stateRegistration = null
             company.email = null
             company.phone = null
             company.language = null

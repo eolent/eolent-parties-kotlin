@@ -35,6 +35,9 @@ internal fun copy(
     row.phone = c.phone
     row.language = c.language
     row.note = c.note
+    row.tradeName = c.tradeName
+    row.taxRegime = c.taxRegime
+    row.stateRegistration = c.stateRegistration
     row.personId = c.personId
     row.status = c.status
     row.erasedAt = c.erasedAt
@@ -77,6 +80,9 @@ internal fun toCompany(
     company.phone = row.phone
     company.language = row.language
     company.note = row.note
+    company.tradeName = row.tradeName
+    company.taxRegime = row.taxRegime
+    company.stateRegistration = row.stateRegistration
     company.personId = row.personId
     company.status = row.status
     company.erasedAt = row.erasedAt

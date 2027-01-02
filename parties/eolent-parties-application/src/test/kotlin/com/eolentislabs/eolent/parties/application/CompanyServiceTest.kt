@@ -57,6 +57,28 @@ class CompanyServiceTest {
     }
 
     @Test
+    @Trait("requirement", "C1")
+    fun `trade name, tax regime and state registration are free text that is changed, cleared and erased`() {
+        val company =
+            w.companies.create(
+                CreateCompany("Acme", "legalEntity", tradeName = " Acme Tools ", taxRegime = "simplified", stateRegistration = " 12.345 "),
+            )
+        assertEquals("Acme Tools", company.tradeName)
+        assertEquals("12.345", company.stateRegistration)
+        val changed = w.companies.update(company.id, mapOf("tradeName" to "Tools", "taxRegime" to null), w.none)
+        assertEquals("Tools", changed.tradeName)
+        assertNull(changed.taxRegime)
+        assertEquals("12.345", changed.stateRegistration)
+        assertEquals(
+            listOf("Eolent.Validation.TooLong", "Eolent.Validation.TooLong"),
+            codes { w.companies.create(CreateCompany("X", "legalEntity", taxRegime = "x".repeat(51), stateRegistration = "x".repeat(51))) },
+        )
+        w.erasure.eraseCompany(company.id, w.none)
+        val erased = w.companies.getRequired(company.id)
+        assertEquals(listOf(null, null, null), listOf(erased.tradeName, erased.taxRegime, erased.stateRegistration))
+    }
+
+    @Test
     fun `a patch changes only what it names and a null clears`() {
         val company = acme()
         val changed = w.companies.update(company.id, mapOf("name" to "Acme 2", "phone" to "+420 1", "email" to null), w.none)
