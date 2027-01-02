@@ -27,6 +27,9 @@ public data class LoadCompany(
     val addressCountry: String? = null,
     val deactivated: Boolean? = null,
     val createdAt: Instant? = null,
+    val tradeName: String? = null,
+    val taxRegime: String? = null,
+    val stateRegistration: String? = null,
 )
 
 /** A further address of a loaded company. */

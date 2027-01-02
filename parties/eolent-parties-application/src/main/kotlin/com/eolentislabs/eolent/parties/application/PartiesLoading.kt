@@ -251,6 +251,9 @@ public class PartiesLoading(
                 request.language,
                 request.note,
                 request.personId?.toString(),
+                request.tradeName,
+                request.taxRegime,
+                request.stateRegistration,
             )
         // What is doubtful but can be stored is taken out of the copy that the ordinary rules judge, and marked.
         val doubtful = mutableListOf<Pair<String, String>>()
@@ -266,6 +269,9 @@ public class PartiesLoading(
                 draft.language,
                 draft.note,
                 draft.personId,
+                draft.tradeName,
+                draft.taxRegime,
+                draft.stateRegistration,
             )
         if (draft.email?.contains('@') == false) {
             judged.email = null

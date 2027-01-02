@@ -52,7 +52,8 @@ private val MAPPING =
         { "target": "Parties.Company", "from": "firms", "key": ["id"],
           "fields": {
             "name": { "column": "name" }, "kind": { "column": "kind" }, "registrationNumber": { "column": "reg" }, "taxNumber": { "column": "vat" }, "country": { "column": "country" },
-            "email": { "column": "email" }, "addressLine1": { "column": "street" }, "addressCity": { "column": "city" }, "addressCountry": { "column": "country" } } },
+            "email": { "column": "email" }, "addressLine1": { "column": "street" }, "addressCity": { "column": "city" }, "addressCountry": { "column": "country" },
+            "tradeName": { "column": "trade" }, "taxRegime": { "column": "regime" }, "stateRegistration": { "column": "state" } } },
         { "target": "Parties.CompanyAddress", "from": "places", "key": ["id"],
           "fields": { "companyId": { "ref": "Parties.Company", "column": "firm" }, "line1": { "column": "street" }, "city": { "column": "city" }, "country": { "column": "country" } } },
         { "target": "Parties.Person", "from": "people", "key": ["id"],
@@ -142,7 +143,11 @@ class PartiesLoadTest {
         email: String? = null,
         street: String? = null,
         city: String? = null,
+        trade: List<String>? = null,
     ) = mapOf(
+        "trade" to trade?.get(0),
+        "regime" to trade?.get(1),
+        "state" to trade?.get(2),
         "id" to id,
         "name" to name,
         "kind" to "legalEntity",
@@ -185,7 +190,16 @@ class PartiesLoadTest {
     private fun writeSample() {
         write(
             "firms",
-            firm(1, "Acme", "111", "CZ111", email = "office@acme.example", street = "Long 1", city = "Brno"),
+            firm(
+                1,
+                "Acme",
+                "111",
+                "CZ111",
+                email = "office@acme.example",
+                street = "Long 1",
+                city = "Brno",
+                trade = listOf("Acme Tools", "simplified", "SR-1"),
+            ),
             firm(2, "Acme written again", "222", "CZ 111", country = "SK"),
             firm(3, "No country", "333", country = null),
             firm(4, "Bad mail", email = "not an address"),
@@ -238,6 +252,10 @@ class PartiesLoadTest {
         )
 
         assertEquals(4, count("parties_company"))
+        assertEquals(
+            1,
+            count("parties_company where trade_name = 'Acme Tools' and tax_regime = 'simplified' and state_registration = 'SR-1'"),
+        )
         assertEquals(2, count("parties_company_address"))
         assertEquals(3, count("parties_person"))
         assertEquals(4, count("parties_membership"))
